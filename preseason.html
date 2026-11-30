@@ -897,6 +897,16 @@ body.hasdock #v-draft{padding-bottom:84px;}
 .ggd-names button{padding:10px 2px;border-radius:9px;border:1.5px solid rgba(255,255,255,.22);background:#16323c;color:#fff;font-size:14px;font-weight:800;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ggd-names button.used{opacity:.35;} .ggd-names button.on{background:#22c55e;border-color:#22c55e;color:#04200f;opacity:1;}
 .ggd-btns{display:flex;gap:8px;margin-top:10px;} .ggd-btns button{flex:1;padding:12px;border-radius:11px;border:0;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:14px;font-family:'Noto Sans KR',sans-serif;} .ggd-btns button.cl{background:#fff;color:#0b1f4b;}
+#authm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(2,8,12,.82);padding:18px;}
+.authbox{width:100%;max-width:340px;background:#0f2430;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:20px 18px;color:#eaf6f2;}
+.authbox .at{color:#fff;}.authbox .an{color:#7dffb4;}.authbox .lbl{color:#b8c7ce;}.authbox .ab .btn.ghost{color:#fff;box-shadow:none;}.authbox input{color:#0b1b2b;background:#fff;}
+.authbox .at{font-size:19px;font-weight:900;}.authbox .an{margin-top:6px;font-size:15px;color:var(--neon);}
+.authbox .ad{margin:8px 0 14px;font-size:13px;line-height:1.6;color:#b8c7ce;}
+.authbox input{font-size:22px;letter-spacing:10px;text-align:center;}
+.authbox .am{min-height:20px;margin-top:10px;font-size:13px;color:#ffb3a8;}
+.authbox .ab{display:flex;gap:8px;margin-top:8px;}.authbox .ab .btn{flex:1;}
+.authbox .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.35);}
+.authbox .af{margin-top:12px;font-size:12px;color:#b8c7ce;text-align:center;}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -931,13 +941,14 @@ body.hasdock #v-draft{padding-bottom:84px;}
       <ul>
         <li>내 성향 18문항 + 동료 추천 6문항 · 약 2분 30초 · <b>포지션 4 × 스타일 4 = 16가지 유형</b></li>
         <li>결과와 플레이 스타일이 닮은 <b>레전드 선수</b>도 알려줘요.</li>
-        <li><b>하고 싶은 플레이</b>가 아니라 <b>평소 경기에서 실제로 자주 하는 선택</b>을 고르세요.</li>
-        <li>정답도, 더 좋은 유형도 없어요. 덤덤하게 고를수록 정확해요.</li>
+        <li>보기는 <b>4개</b>예요. <b>하고 싶은 플레이</b>가 아니라 <b>지난 경기에서 실제로 한 플레이</b>에 가장 가까운 걸 고르세요.</li>
+        <li>정답도, 더 좋은 유형도 없어요. 잘 안 되는 건 안 된다고 고를수록 정확해요.</li>
         <li>결과는 <b>익명 카드</b>로만 주장에게 보여요.</li>
       </ul>
       <div style="margin-top:16px;"><label class="lbl">이번 경기 참가자 이름</label>
         <select id="t-name" class="sel"><option value="">불러오는 중…</option></select></div>
       <button class="btn" style="margin-top:14px;" id="t-start" onclick="startTest()" disabled>검사 시작</button>
+      <div class="muted" style="margin-top:10px;text-align:center;" id="t-auth"></div>
       <div class="muted" style="margin-top:10px;text-align:center;" id="t-prev"></div>
     </div>
     <div id="t-q" class="card" style="display:none;">
@@ -991,6 +1002,57 @@ async function api(params){
   return JSON.parse(await r.text());
 }
 
+async function apiPost(body){
+  const r = await fetch(API_URL, { method:'POST', redirect:'follow', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return JSON.parse(await r.text());
+}
+/* ═══ 개인 로그인: 이름 + 숫자 4자리 (처음 한 번 정하면 이 폰에서는 계속 유지) ═══ */
+function tokOf(name){ try{ const t = JSON.parse(ls.get('ps_auth')||'null'); return (t && t.name === name && t.tok && parseInt(t.tok,10) > Date.now()) ? t.tok : ''; }catch(e){ return ''; } }
+function authed(params){ const t = tokOf(params.name||''); return t ? Object.assign({ tok:t }, params) : params; }
+function logout(){ ls.set('ps_auth',''); toast('로그아웃했어요'); authBadge(); }
+function authBadge(){ const el = document.getElementById('t-auth'); if(!el) return; const n = ls.get('ps_name')||'';
+  el.innerHTML = (n && tokOf(n)) ? `🔐 <b>${esc(n)}</b> 로그인됨 · <a href="#" onclick="logout();return false;" style="color:var(--dim)">로그아웃</a>` : ''; }
+let authRes = null;
+// 로그인이 돼 있으면 바로 true, 아니면 창을 띄워 등록·로그인시킨 뒤 결과를 돌려줌
+async function ensureLogin(name){
+  if(!name) return false;
+  if(tokOf(name)) return true;
+  let st; try{ st = await api({ action:'psAuth', name }); }catch(e){ st = null; }
+  if(!st || !st.ok){ toast('로그인 서버에 연결하지 못했어요'); return false; }
+  return new Promise(res=>{ authRes = res; authOpen(name, !st.registered); });
+}
+function authOpen(name, isNew){
+  let m = document.getElementById('authm'); if(!m){ m = document.createElement('div'); m.id = 'authm'; document.body.appendChild(m); }
+  m.dataset.name = name; m.dataset.mode = isNew ? 'register' : 'login';
+  m.innerHTML = `<div class="authbox"><div class="at">${isNew ? '비밀번호 만들기' : '로그인'}</div>
+    <div class="an"><b>${esc(name)}</b> 님</div>
+    <div class="ad">${isNew ? '처음이라 숫자 4자리를 정해요. 다음부터 이 폰에서는 자동으로 로그인돼요.' : '전에 정한 숫자 4자리를 입력해 주세요.'}</div>
+    <label class="lbl" for="auth-p1">숫자 4자리</label><input id="auth-p1" class="sel" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+    ${isNew ? '<label class="lbl" for="auth-p2" style="margin-top:10px">한 번 더</label><input id="auth-p2" class="sel" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">' : ''}
+    <div class="am" id="auth-msg"></div>
+    <div class="ab"><button class="btn ghost" onclick="authClose(false)">취소</button><button class="btn" id="auth-go" onclick="authGo()">${isNew ? '만들고 시작' : '로그인'}</button></div>
+    ${isNew ? '' : '<div class="af">잊어버렸으면 운영자에게 초기화를 부탁하세요.</div>'}</div>`;
+  m.style.display = 'flex'; setTimeout(()=>{ const i = document.getElementById('auth-p1'); if(i) i.focus(); }, 60);
+}
+function authClose(ok){ const m = document.getElementById('authm'); if(m) m.style.display = 'none'; if(authRes){ const r = authRes; authRes = null; r(!!ok); } authBadge(); }
+async function authGo(){
+  const m = document.getElementById('authm'), name = m.dataset.name, mode = m.dataset.mode, msg = document.getElementById('auth-msg');
+  const p1 = (document.getElementById('auth-p1').value||'').trim(), p2el = document.getElementById('auth-p2');
+  if(!/^\d{4}$/.test(p1)){ msg.textContent = '숫자 4자리로 입력해 주세요'; return; }
+  if(p2el && p2el.value.trim() !== p1){ msg.textContent = '두 번 입력한 숫자가 달라요'; return; }
+  const btn = document.getElementById('auth-go'); btn.disabled = true; msg.textContent = '확인 중…';
+  let d; try{ d = await apiPost({ action:'psAuth', op:mode, name, pin:p1 }); }catch(e){ d = null; }
+  btn.disabled = false;
+  if(d && d.ok && d.tok){ ls.set('ps_auth', JSON.stringify({ name, tok:d.tok })); ls.set('ps_name', name); toast(mode==='register' ? '비밀번호를 만들었어요' : '로그인했어요'); authClose(true); return; }
+  msg.textContent = !d ? '연결에 실패했어요. 다시 시도해 주세요'
+    : d.msg === 'wrong' ? `비밀번호가 달라요 (남은 기회 ${d.left}번)`
+    : d.msg === 'locked' ? `여러 번 틀려서 잠겼어요. ${d.min}분 뒤에 다시 해 주세요`
+    : d.msg === 'exists' ? '이미 비밀번호가 등록된 이름이에요. 창을 닫고 다시 눌러 로그인해 주세요'
+    : d.msg === 'not_roster' ? '참가명단에 없는 이름이라 등록할 수 없어요'
+    : d.msg === 'none' ? '아직 등록되지 않은 이름이에요. 창을 닫고 다시 눌러 주세요' : '처리하지 못했어요';
+}
+function authExpired(){ ls.set('ps_auth',''); authBadge(); }
+
 /* ── 4개 축 ── */
 const AXES = [
   { k:'AD', a:'A', b:'D', an:'공격', bn:'수비', col:'var(--ax1)' },
@@ -1000,26 +1062,28 @@ const AXES = [
   { k:'TM', a:'T', b:'M', an:'기술', bn:'피지컬', col:'var(--ax1)' },
   { k:'VQ', a:'V', b:'Q', an:'지휘', bn:'묵묵', col:'var(--ax2)' },
 ];
-/* ── 18문항(축마다 3개): 풋살 실전 상황 · 둘 다 평범한 선택지 · 보기 순서는 매번 섞임 ── */
+/* ── 18문항(축마다 3개): 풋살 실전 상황 · 보기 4개(양쪽 끝 + 중간 두 단계) · 보기 순서는 매번 섞임 ──
+ *  o: [문장, 점수]  점수 +2/+1 = 축의 앞쪽 성향, -1/-2 = 뒤쪽 성향, 0 = 해당 없음
+ *  잘 못해도 고를 수 있게 '현실적인 보기'를 넣음 */
 const QS = [
-  { ax:'AD', q:'우리 골레이로(키퍼)가 공을 잡았다. 나는 보통…', a:'상대 진영 쪽으로 올라가 받을 준비를 한다', b:'뒤쪽 가까이 내려가 받아준다' },
-  { ax:'SL', q:'골문 앞 2:1 상황, 공은 내 발에 있다. 나는 보통…', a:'내가 직접 슈팅한다', b:'옆 동료에게 밀어준다' },
-  { ax:'EP', q:'상대가 뒤에서 공을 돌리고 있을 때 나는…', a:'공 가진 사람에게 달려가 압박한다', b:'패스 길목에 서서 기다린다' },
-  { ax:'BC', q:'애매한 거리에서 슈팅 각이 살짝 보이면…', a:'일단 때려본다', b:'한 번 더 연결해서 더 좋은 기회를 만든다' },
-  { ax:'TM', q:'수비가 등 뒤에 바짝 붙었을 때 나는…', a:'발바닥·페인트로 돌아서 벗겨낸다', b:'등지고 몸으로 버티며 공을 지킨다' },
-  { ax:'VQ', q:'경기 중 나는…', a:'계속 말한다 ("왼쪽!", "맨 붙어!")', b:'말보다 플레이로 한다 (거의 조용한 편)' },
-  { ax:'AD', q:'경기 끝나고 떠올려 보면, 나는 주로 어디에 있었나?', a:'상대 골문 앞', b:'우리 골문 앞' },
-  { ax:'SL', q:'공을 받는 순간 머릿속에 먼저 떠오르는 건…', a:'내가 어떻게 뚫을지', b:'지금 누가 비어 있는지' },
-  { ax:'EP', q:'패스를 주고 난 직후 나는 보통…', a:'바로 빈 공간으로 뛰어 들어간다', b:'그 자리에서 다음 상황을 본다' },
-  { ax:'BC', q:'우리 골문 앞에서 압박을 받으면 나는 보통…', a:'드리블이나 짧은 패스로 풀어보려 한다', b:'안전하게 멀리 걷어낸다' },
-  { ax:'TM', q:'1:1 수비를 할 때 나는 주로…', a:'발을 뻗어 공을 건드려 뺏는다', b:'몸을 붙여 밀어내며 막는다' },
-  { ax:'VQ', q:'동료가 수비 위치를 놓쳤을 때 나는…', a:'바로 불러서 알려준다', b:'말없이 내가 움직여서 메운다' },
-  { ax:'AD', q:'동점 상황, 마지막 1분. 나는 보통…', a:'한 골 넣으러 올라간다', b:'실점 안 하게 뒤를 지킨다' },
-  { ax:'SL', q:'상대 진영 깊은 곳에서 킥인을 내가 찬다면…', a:'골문 쪽으로 강하게 때려 넣는다', b:'가까운 동료에게 짧게 준다' },
-  { ax:'EP', q:'한 경기 끝났을 때 내 체력은 보통…', a:'거의 방전', b:'생각보다 여유 있음' },
-  { ax:'BC', q:'방금 실수로 공을 뺏겼다. 다음 플레이에서 나는…', a:'똑같이 다시 시도해본다', b:'한동안 쉽고 안전하게 간다' },
-  { ax:'TM', q:'내 득점은 주로 어떤 골인가?', a:'수비를 제치거나 구석을 노린 골', b:'몸싸움을 이기고 밀어 넣거나 강하게 때린 골' },
-  { ax:'VQ', q:'실점 직후 나는 보통…', a:'"괜찮아, 다시 하자" 하고 분위기를 올린다', b:'조용히 내 자리로 돌아가 집중한다' },
+  { ax:'AD', q:'우리 골레이로(키퍼)가 공을 잡았다. 나는 실제로…', o:[['맨 앞까지 올라가서 기다린다',2],['중간쯤에서 받을 자리를 찾는다',1],['뒤쪽 가까이 내려가 받아 준다',-1],['맨 뒤에 남아 수비 자리를 지킨다',-2]] },
+  { ax:'SL', q:'골문 앞 2:1 상황, 공은 내 발에 있다. 실제로 나는…', o:[['거의 내가 찬다',2],['각이 보일 때만 찬다',1],['웬만하면 옆 동료에게 밀어 준다',-1],['무조건 준다. 그게 마음 편하다',-2]] },
+  { ax:'EP', q:'상대가 뒤에서 공을 돌리고 있을 때 나는…', o:[['공 가진 사람에게 끝까지 달려든다',2],['내 근처로 오면 붙는다',1],['패스 길목에 서서 기다린다',-1],['내 자리에서 거의 움직이지 않는다',-2]] },
+  { ax:'BC', q:'애매한 거리에서 슈팅 각이 살짝 보이면…', o:[['바로 때린다',2],['한 번 치고 나서 때린다',1],['한 번 더 연결해서 더 좋은 기회를 만든다',-1],['확실할 때만 찬다',-2]] },
+  { ax:'TM', q:'수비가 등 뒤에 바짝 붙었을 때 나는…', o:[['발바닥이나 페인트로 돌아선다',2],['원터치로 내주고 빠져나간다',1],['등지고 버티면서 공을 지킨다',-1],['몸으로 밀고 들어간다',-2]] },
+  { ax:'VQ', q:'경기 중 나는…', o:[['계속 말한다 ("왼쪽!", "맨 붙어!")',2],['필요할 때만 한마디 한다',1],['누가 물어보면 답하는 정도',-1],['거의 말이 없다',-2]] },
+  { ax:'AD', q:'경기 끝나고 떠올려 보면, 나는 주로 어디에 있었나?', o:[['거의 상대 골문 앞',2],['가운데보다 조금 앞',1],['가운데보다 조금 뒤',-1],['거의 우리 골문 앞',-2]] },
+  { ax:'SL', q:'공을 받는 순간 머릿속에 먼저 떠오르는 건…', o:[['내가 어떻게 뚫을까',2],['슈팅 각이 있나',1],['지금 누가 비어 있나',-1],['빨리 누구한테든 주자',-2]] },
+  { ax:'EP', q:'패스를 주고 난 직후 나는 보통…', o:[['바로 빈 공간으로 뛰어 들어간다',2],['몇 걸음 움직여 다시 받을 자리를 만든다',1],['그 자리에서 다음 상황을 본다',-1],['일단 숨부터 돌린다',-2]] },
+  { ax:'BC', q:'우리 골문 앞에서 압박을 받으면 나는 보통…', o:[['드리블로 벗겨 내려 한다',2],['가까운 동료와 짧게 주고받는다',1],['옆줄 쪽으로 안전하게 보낸다',-1],['무조건 멀리 걷어 낸다',-2]] },
+  { ax:'TM', q:'1:1 수비를 할 때 나는 주로…', o:[['타이밍을 보고 발을 뻗어 뺏는다',2],['따라가면서 길을 막는다',1],['몸을 붙여 밀어낸다',-1],['어깨로 강하게 부딪친다',-2]] },
+  { ax:'VQ', q:'동료가 수비 위치를 놓쳤을 때 나는…', o:[['바로 불러서 알려 준다',2],['손짓으로 알려 준다',1],['말없이 내가 움직여서 메운다',-1],['솔직히 내 것 하기도 바쁘다',-2]] },
+  { ax:'AD', q:'동점 상황, 마지막 1분. 나는 실제로…', o:[['무조건 올라간다',2],['기회가 보이면 올라간다',1],['일단 뒤에 있다가 상황을 본다',-1],['끝까지 뒤를 지킨다',-2]] },
+  { ax:'SL', q:'상대 진영 깊은 곳에서 킥인을 내가 찬다면…', o:[['골문 쪽으로 강하게 때려 넣는다',2],['골문 앞 동료 발밑으로 세게 찔러 준다',1],['가까운 동료에게 짧게 준다',-1],['킥인은 보통 다른 사람에게 맡긴다',-2]] },
+  { ax:'EP', q:'한 경기 끝났을 때 내 체력은 보통…', o:[['완전 방전',2],['꽤 힘들다',1],['적당히 남는다',-1],['여유롭다',-2]] },
+  { ax:'BC', q:'방금 실수로 공을 뺏겼다. 다음 플레이에서 나는…', o:[['똑같이 다시 시도한다',2],['조금 바꿔서 다시 해 본다',1],['한동안 쉬운 것만 한다',-1],['공을 받으면 바로 넘긴다',-2]] },
+  { ax:'TM', q:'내가 골을 넣는다면 주로 어떤 골인가?', o:[['수비를 제치고 넣은 골',2],['구석을 노려 찬 골',1],['세게 때려 넣은 골',-1],['몸싸움을 이기고 밀어 넣은 골',-2],['골은 거의 못 넣는다',0]] },
+  { ax:'VQ', q:'실점 직후 나는 보통…', o:[['"괜찮아, 다시 하자" 하고 크게 말한다',2],['가까운 동료에게 한마디 건넨다',1],['조용히 내 자리로 돌아간다',-1],['혼자 속으로 자책한다',-2]] },
 ];
 /* ── 64유형 = 기본 16유형(공수·해결·활동·판단) × 무기(기술 T / 피지컬 M) × 역할(지휘 V / 묵묵 Q) ── */
 const BASE = {
@@ -1117,11 +1181,11 @@ let qi = 0, answers = [], order = [], gk = null, stage = '';
 // 검사 진행 상황을 폰에 저장 — 다른 탭·운영자 화면에 다녀오거나 새로고침돼도 하던 곳에서 이어감 (6시간 유효)
 function saveProg(st){ if(st !== undefined) stage = st;
   if(!stage){ ls.set('ps_prog',''); return; }
-  ls.set('ps_prog', JSON.stringify({ stage, qi, answers, order, gk, pv:{ i:pv.i, picks:pv.picks }, name: ls.get('ps_name')||'', t: Date.now() })); }
+  ls.set('ps_prog', JSON.stringify({ v:2, stage, qi, answers, order, gk, pv:{ i:pv.i, picks:pv.picks }, name: ls.get('ps_name')||'', t: Date.now() })); }
 async function resumeTest(){
   let p; try{ p = JSON.parse(ls.get('ps_prog')||'null'); }catch(e){ p = null; }
-  if(!p || !p.stage || !p.name || Date.now() - p.t > 6*3600*1000 || !Array.isArray(p.answers) || p.answers.length !== QS.length) return false;
-  qi = Math.min(p.qi||0, QS.length-1); answers = p.answers; order = Array.isArray(p.order) && p.order.length===QS.length ? p.order : QS.map(()=>false); gk = p.gk; stage = p.stage;
+  if(!p || p.v !== 2 || !p.stage || !p.name || Date.now() - p.t > 6*3600*1000 || !Array.isArray(p.answers) || p.answers.length !== QS.length) return false;
+  qi = Math.min(p.qi||0, QS.length-1); answers = p.answers; order = Array.isArray(p.order) && p.order.length===QS.length && p.order.every(Array.isArray) ? p.order : QS.map(q=>q.o.map((_,i)=>i)); gk = p.gk; stage = p.stage;
   if(stage === 'q'){ show('t-q'); renderQ(); }
   else if(stage === 'gk'){ show('t-gk'); document.querySelectorAll('.gkrow button').forEach((b,i)=>b.classList.toggle('sel', gk !== null && (i===0) === (gk===true))); document.getElementById('gk-next').disabled = gk === null; }
   else if(stage === 'vote'){ pv = { i: Math.min((p.pv&&p.pv.i)||0, PVK.length-1), picks:(p.pv&&p.pv.picks)||{}, roster:[], me:p.name }; show('t-vote');
@@ -1137,7 +1201,7 @@ async function refreshVoteRoster(){
     PVK.forEach(k=>{ if(pv.picks[k]) pv.picks[k] = pv.picks[k].filter(n=>pv.roster.includes(n)); }); }
   if(stage === 'vote' && pv.roster.length) renderVote();
 }
-function shuffleOpts(){ order = QS.map(()=>Math.random()<0.5); }
+function shuffleOpts(){ order = QS.map(q=>{ const a = q.o.map((_,i)=>i); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }); }
 async function loadRoster(){
   const sel = document.getElementById('t-name'), btn = document.getElementById('t-start');
   try{
@@ -1163,14 +1227,15 @@ async function loadRoster(){
   }catch(e){ sel.innerHTML = '<option value="">불러오지 못했어요 — 새로고침</option>'; }
 }
 function initTest(){
-  loadRoster(); resumeTest();
+  loadRoster(); resumeTest(); authBadge();
   const last = ls.get('ps_result');
   if(last){ try{ const r=JSON.parse(last); document.getElementById('t-prev').innerHTML= '지난 결과: <b style="color:var(--neon)">'+esc(TYPES[r.code][1])+'</b> · <a href="#" onclick="showResult(JSON.parse(ls.get(\'ps_result\')),true);return false;" style="color:var(--dim)">보기</a>'; }catch(e){} }
 }
-function startTest(){
+async function startTest(){
   const n = document.getElementById('t-name').value.trim();
   if(!n){ toast('이름을 선택해 주세요'); return; }
-  ls.set('ps_name', n);
+  if(!(await ensureLogin(n))) return;
+  ls.set('ps_name', n); authBadge();
   qi = 0; answers = new Array(QS.length).fill(null); gk = null; shuffleOpts();
   saveProg('q'); show('t-q'); renderQ();
 }
@@ -1180,9 +1245,9 @@ function renderQ(){
   document.getElementById('q-num').textContent = 'Q' + String(qi+1).padStart(2,'0') + ' / ' + QS.length;
   document.getElementById('q-prog').style.width = (qi/QS.length*100) + '%';
   document.getElementById('q-text').textContent = q.q;
-  const opts = [['a',q.a],['b',q.b]]; if(order[qi]) opts.reverse();
-  document.getElementById('q-opts').innerHTML = opts.map(([k,t])=>
-    `<button class="opt ${answers[qi]===k?'sel':''}" onclick="answer('${k}',this)">${esc(t)}</button>`).join('');
+  const ord = (order[qi] && order[qi].length === q.o.length) ? order[qi] : q.o.map((_,i)=>i);
+  document.getElementById('q-opts').innerHTML = ord.map(i=>{ const k = 'abcde'[i];
+    return `<button class="opt ${answers[qi]===k?'sel':''}" onclick="answer('${k}',this)">${esc(q.o[i][0])}</button>`; }).join('');
 }
 function answer(k, el){
   answers[qi] = k; el.classList.add('sel');
@@ -1193,9 +1258,10 @@ function setGK(v, el){ gk = v; document.querySelectorAll('.gkrow button').forEac
 function calc(){
   const sc = {}; let code = '';
   AXES.forEach(ax=>{
-    const idx = QS.map((q,i)=>q.ax===ax.k?i:-1).filter(i=>i>=0);
-    const nA = idx.filter(i=>answers[i]==='a').length;
-    sc[ax.k] = nA; code += nA >= 2 ? ax.a : ax.b;
+    // 축마다 세 문항의 점수를 더해 방향을 정함. 합이 0이면 가장 강하게 답한 문항 쪽, 그래도 같으면 뒤쪽 성향
+    const ws = QS.map((q,i)=>q.ax===ax.k ? ((q.o['abcde'.indexOf(answers[i])]||[0,0])[1]) : null).filter(w=>w!==null);
+    const sum = ws.reduce((a,b)=>a+b,0), top = ws.slice().sort((a,b)=>Math.abs(b)-Math.abs(a))[0] || 0;
+    sc[ax.k] = sum; code += (sum > 0 || (sum === 0 && top > 0)) ? ax.a : ax.b;
   });
   return { code: to4(code), scores:sc };
 }
@@ -1206,7 +1272,9 @@ async function finishTest(){
   showResult(r, false);
   const msg = document.getElementById('res-msg'); msg.textContent = '서버에 저장 중…';
   try{
-    const d = await api({ action:'psSubmit', name:r.name, code:r.code, scores:JSON.stringify(r.scores), gk: gk?'1':'0', ans: answers.join('') });
+    if(!(await ensureLogin(r.name))){ msg.innerHTML = '⚠️ 로그인해야 저장돼요. <a href="#" onclick="finishTest();return false;" style="color:var(--neon)">로그인하고 저장하기</a>'; return; }
+    const d = await api(authed({ action:'psSubmit', name:r.name, code:r.code, scores:JSON.stringify(r.scores), gk: gk?'1':'0', ans: answers.join('') }));
+    if(d.msg === 'auth'){ authExpired(); msg.innerHTML = '⚠️ 로그인이 풀렸어요. <a href="#" onclick="finishTest();return false;" style="color:var(--neon)">다시 로그인하고 저장하기</a>'; return; }
     if(d.ok && d.late) msg.innerHTML = '✅ <b>늦은 합류</b>로 저장! 드래프트 카드 풀 맨 뒤에 익명 카드로 들어갔어요.';
     else if(d.ok) msg.innerHTML = '✅ 저장 완료! 주장에게는 <b>익명 카드</b>로만 보여요.';
     else if(d.msg==='captain') msg.textContent = '⚠️ 이번 주 주장은 카드로 들어가지 않아요. 결과는 내 화면에서만 볼 수 있어요.';
@@ -1294,7 +1362,7 @@ function pvNext(){
 // 검사 결과가 저장된 뒤 동료 추천도 함께 저장
 async function sendVotes(){
   const total = PVK.reduce((n,k)=>n+((pv.picks||{})[k]||[]).length,0); if(!total || !pv.me) return '';
-  try{ const d = await api({ action:'psVote', name:pv.me, votes:JSON.stringify(pv.picks) }); return d && d.ok ? ` · 동료 추천 ${total}명도 저장했어요.` : ' · 동료 추천은 저장하지 못했어요.'; }
+  try{ const d = await api(authed({ action:'psVote', name:pv.me, votes:JSON.stringify(pv.picks) })); return d && d.ok ? ` · 동료 추천 ${total}명도 저장했어요.` : ' · 동료 추천은 저장하지 못했어요.'; }
   catch(e){ return ' · 동료 추천은 저장하지 못했어요.'; }
 }
 
@@ -1583,7 +1651,15 @@ function renderAdmin(force){
       `<div class="row"><button class="warn" onclick="adminOp('wipe','이번 드래프트와 검사 결과를 모두 지우고 새 주차를 시작할까요?')">🆕 새 주차 시작</button></div>` +
       `<div class="row"><button class="btn ghost" style="font-size:13px" onclick="adminOp('reset','같은 검사 결과로 드래프트만 처음부터 다시 할까요?')">드래프트만 다시 하기 (검사 결과 유지)</button></div>`;
   }
-  a.innerHTML = h;
+  a.innerHTML = h + `<div style="height:12px"></div><div class="muted">비밀번호 초기화 — 잊어버린 사람이 다시 만들 수 있게 해요</div>
+    <div style="display:flex;gap:6px;margin-top:6px;"><select id="ad-pw" class="sel" style="padding:10px;font-size:14px;"><option value="">선택</option>${(D.roster||[]).map(n=>`<option>${esc(n)}</option>`).join('')}</select>
+    <button class="btn ghost" style="width:90px;padding:10px;font-size:13px;" onclick="pwReset()">초기화</button></div>`;
+}
+async function pwReset(){
+  const n = document.getElementById('ad-pw').value; if(!n) return;
+  if(!confirm(n+' 님의 비밀번호를 초기화할까요? 본인이 새로 만들어야 해요.')) return;
+  const d = await api({ action:'psAdmin', admin:adminPw, op:'authreset', name:n });
+  toast(d.ok ? '초기화 완료' : d.msg==='none' ? '아직 비밀번호를 만들지 않은 사람이에요' : '실패');
 }
 async function delOne(){
   const n = document.getElementById('ad-del').value; if(!n) return;
@@ -1665,7 +1741,8 @@ function guessHTML(){
     const gk = guessKey(), sent = ls.get('ps_gsent') === gk;
     const reg = sent ? '<div class="greg ok">🏆 MY GUESS 랭킹에 자동으로 올라갔어요 · 대시보드에서 확인</div>'
       : gOff ? ''
-      : (ls.get('ps_name') ? '<div class="greg">랭킹에 올리는 중…</div>'
+      : (ls.get('ps_name') && !tokOf(ls.get('ps_name')) ? `<div class="greg">랭킹에 올리려면 로그인이 필요해요</div><button class="btn" style="margin-top:6px;padding:10px;font-size:13px" onclick="regGuess(ls.get('ps_name'))">${esc(ls.get('ps_name'))} 로그인하고 올리기</button>`
+      : ls.get('ps_name') ? '<div class="greg">랭킹에 올리는 중…</div>'
         : `<div class="greg">랭킹에 올리려면 내 이름을 골라 주세요</div><div style="display:flex;gap:6px;margin-top:6px"><select id="g-name" class="sel" style="padding:10px;font-size:14px"><option value="">이름 선택</option>${D.captains.concat(D.nameList).map(n=>`<option>${esc(n)}</option>`).join('')}</select><button class="btn" style="width:110px;padding:10px;font-size:13px" onclick="regGuess()">올리기</button></div>`);
     return `<div class="sc gscore"><div class="gt" style="font-size:11px;color:var(--dim);letter-spacing:2px">MY GUESS RESULT</div><b>${hit} / ${D.pool.length}</b><div class="muted">명 맞췄어요 ${gradeOf(hit)}</div>
       ${reg}
@@ -1704,11 +1781,12 @@ let gSending = false, gOff = false;   // gOff: 서버에 랭킹 기능이 아직
 async function sendGuess(name){
   name = name || ls.get('ps_name') || ''; const key = guessKey();
   if(!name || !key || gSending || gOff || ls.get('ps_gsent') === key || !D.revealed || !Object.keys(GUESS).length) return;
+  if(!tokOf(name)) return;   // 로그인 전이면 보내지 않음 (화면에 로그인 버튼이 뜸)
   gSending = true;
-  try{ const d = await api({ action:'psGuess', name, g: JSON.stringify(GUESS) }); if(d && d.ok){ ls.set('ps_gsent', key); if(document.getElementById('d-body')) renderDraft(); } else if(d && (d.error || d.msg)){ gOff = true; renderDraft(); } }catch(e){}
+  try{ const d = await api(authed({ action:'psGuess', name, g: JSON.stringify(GUESS) })); if(d && d.msg === 'auth'){ authExpired(); renderDraft(); } else if(d && d.ok){ ls.set('ps_gsent', key); if(document.getElementById('d-body')) renderDraft(); } else if(d && (d.error || d.msg)){ gOff = true; renderDraft(); } }catch(e){}
   gSending = false;
 }
-function regGuess(){ const n = (document.getElementById('g-name')||{}).value; if(!n){ toast('이름을 골라 주세요'); return; } sendGuess(n); }
+async function regGuess(n){ n = n || (document.getElementById('g-name')||{}).value; if(!n){ toast('이름을 골라 주세요'); return; } if(!(await ensureLogin(n))) return; ls.set('ps_name', n); renderDraft(); sendGuess(n); }
 /* ═══ 이름 맞추기 게임 화면: 전체 화면에 팀별 카드 + 아래 이름 → 끌어서(또는 눌러서) 연결 ═══ */
 let gi = 0;
 function gameCards(){ return D.pool.slice().sort((a,b)=>(a.pick-b.pick)||(a.pickNo-b.pickNo)); }
@@ -2176,7 +2254,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-11-27a';
+const PAGE_VER = '2026-11-30a';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
