@@ -897,6 +897,7 @@ body.hasdock #v-draft{padding-bottom:84px;}
 .ggd-names button{padding:10px 2px;border-radius:9px;border:1.5px solid rgba(255,255,255,.22);background:#16323c;color:#fff;font-size:14px;font-weight:800;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ggd-names button.used{opacity:.35;} .ggd-names button.on{background:#22c55e;border-color:#22c55e;color:#04200f;opacity:1;}
 .ggd-btns{display:flex;gap:8px;margin-top:10px;} .ggd-btns button{flex:1;padding:12px;border-radius:11px;border:0;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:14px;font-family:'Noto Sans KR',sans-serif;} .ggd-btns button.cl{background:#fff;color:#0b1f4b;}
+.t2 .teams,.t2 .pins,.t2 .gg-board{grid-template-columns:repeat(2,1fr) !important;}
 #authm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(2,8,12,.82);padding:18px;}
 .authbox{width:100%;max-width:340px;background:#0f2430;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:20px 18px;color:#eaf6f2;}
 .authbox .at{color:#fff;}.authbox .an{color:#7dffb4;}.authbox .lbl{color:#b8c7ce;}.authbox .ab .btn.ghost{color:#fff;box-shadow:none;}.authbox input{color:#0b1b2b;background:#fff;}
@@ -1396,10 +1397,11 @@ function teamSummary(mem){
 function miniBars(sc, code){ return ''; }   // 16유형에서는 세부 성향을 글자 태그로만 보여줌
 function renderDraft(){
   const el = document.getElementById('d-body');
+  document.body.classList.toggle('t2', !!(D && D.captains && D.captains.length === 2));
   if(isAdminPage) renderAdmin();
   if(!D || D.status === 'idle'){
     const roster = (D&&D.roster)||[], done = (D&&D.submitted)||[];
-    el.innerHTML = `<div class="card empty">🧪 성향 검사 제출 <b style="color:var(--neon);font-size:22px;">${D?D.count:0}</b>${roster.length?' / '+roster.length:''}명<br>운영자가 주장 3명을 정하면 드래프트가 시작돼요.` +
+    el.innerHTML = `<div class="card empty">🧪 성향 검사 제출 <b style="color:var(--neon);font-size:22px;">${D?D.count:0}</b>${roster.length?' / '+roster.length:''}명<br>운영자가 주장을 정하면 드래프트가 시작돼요.` +
       (roster.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;">' + roster.map(n=>`<span style="font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid ${done.includes(n)?'var(--neon)':'var(--line)'};color:${done.includes(n)?'var(--neon)':'var(--dim)'}">${done.includes(n)?'✅':'⬜'} ${esc(n)}</span>`).join('') + '</div>' : '') + '</div>';
     return;
   }
@@ -1630,10 +1632,10 @@ function renderAdmin(force){
     h += `<div class="muted">① 이번 경기 참가명단 (쉼표 또는 줄바꿈) — 명단에 있는 사람만 검사·드래프트 가능</div>
       <textarea id="ad-roster" placeholder="서범종, 김동우, 이도영 …">${esc((D.roster||[]).join(', '))}</textarea>
       <div class="row"><button onclick="saveRoster()">📋 참가명단 저장 (${(D.roster||[]).length}명)</button></div><div style="height:12px"></div>`;
-    h += `<div class="muted">② 임시 주장 3명을 누르세요 — 주장은 검사 안 해도 되고, 선수 풀에서 빠져요 (제출 ${D.count}명)</div><div class="chips">` +
+    h += `<div class="muted">② 임시 주장을 누르세요 (3명, 인원이 적으면 2명) — 주장은 검사 안 해도 되고, 선수 풀에서 빠져요 (제출 ${D.count}명)</div><div class="chips">` +
       capCandidates().map(([nm,label],i)=>`<span class="${capSel.includes(nm)?'sel':''}" onclick="toggleCapIdx(${i})">${capSel.includes(nm)?'🎖 ':''}${esc(label)}</span>`).join('') + '</div>' +
       `<div class="muted">선택: ${capSel.map(esc).join(', ')||'-'}</div>` +
-      `<div class="row"><button onclick="setupDraft()" ${capSel.length===3?'':'disabled'}>🎯 드래프트 시작</button></div>` +
+      `<div class="row"><button onclick="setupDraft()" ${(capSel.length===2||capSel.length===3)?'':'disabled'}>🎯 드래프트 시작${capSel.length===2?' (2파전)':''}</button></div>` +
       `<div style="height:12px"></div><div class="muted">재검사 허용 — 선택한 사람의 결과만 삭제</div>` +
       `<div style="display:flex;gap:6px;margin-top:6px;"><select id="ad-del" class="sel" style="padding:10px;font-size:14px;"><option value="">선택</option>${(D.submitted||[]).map(n=>`<option>${esc(n)}</option>`).join('')}</select>` +
       `<button class="btn ghost" style="width:90px;padding:10px;font-size:13px;" onclick="delOne()">삭제</button></div>` +
@@ -1807,7 +1809,7 @@ function renderGame(){
   const keep = (g.querySelector('.gg-board')||{}).scrollTop || 0;
   g.innerHTML = `<div class="gg-top"><button onclick="closeGame()">✕</button><div><b>${done}</b> / ${cs.length} 연결</div><button class="gg-clr" onclick="if(confirm('추측을 전부 지울까요?')){GUESS={};saveGuess();renderGame();}">초기화</button></div>
     <div class="gg-bar"><i style="width:${Math.round(done/cs.length*100)}%"></i></div>${revealNote()}
-    <div class="gg-board">${[0,1,2].map(k=>`<div class="gg-col ${TEAM_CLS[k]}"><div class="gg-h">${esc(D.captains[k]||'')}<small>${TEAM_LBL[k]}</small></div>${col(k)}</div>`).join('')}</div>
+    <div class="gg-board">${D.captains.map((_,k)=>k).map(k=>`<div class="gg-col ${TEAM_CLS[k]}"><div class="gg-h">${esc(D.captains[k]||'')}<small>${TEAM_LBL[k]}</small></div>${col(k)}</div>`).join('')}</div>
     <div class="gg-dock"><div class="gg-hint">${gSel ? `<b>${esc(gSel)}</b> 선택됨 → 카드를 누르세요` : '이름을 <b>카드 위로 끌어다 놓으세요</b> · 카드를 누르면 <b>크게 보면서</b> 고를 수 있어요'}</div>
       <div class="gchips">${D.nameList.map(n=>`<span class="gchip ${used.has(n)?'used':''} ${gSel===n?'sel':''}" data-n="${esc(n)}">${esc(n)}</span>`).join('')}</div></div>`;
   g.querySelector('.gg-board').scrollTop = keep;
@@ -1894,7 +1896,7 @@ function showScorePop(){
   if(navigator.vibrate) navigator.vibrate([120,80,120]);
 }
 function scoreCanvas(){
-  const per = Math.max(...[0,1,2].map(i=>D.pool.filter(p=>p.pick===i).length));
+  const per = Math.max(...D.captains.map((_,i)=>i).map(i=>D.pool.filter(p=>p.pick===i).length));
   const W=1080, H=Math.max(1080, 600+130+per*92+90), c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
   const G='#00a651', F='"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
   x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
@@ -1908,7 +1910,7 @@ function scoreCanvas(){
   x.fillStyle=G; x.shadowBlur=0; x.font='900 200px '+F; x.fillText(hit+' / '+n, W/2, 430); x.shadowBlur=0;
   x.fillStyle='#101828'; x.font='900 52px '+F; x.fillText('명 맞췄어요  '+gradeOf(hit), W/2, 520);
   // 팀별 결과
-  const cols=[0,1,2], cw=(W-160)/3, top=600, TC=['#1f6fe5','#e39a00','#e0392f'];
+  const cols=D.captains.map((_,i)=>i), cw=(W-160)/cols.length, top=600, TC=['#1f6fe5','#e39a00','#e0392f'];
   cols.forEach(i=>{
     const cx = 80 + cw*i + cw/2, mem = D.pool.filter(p=>p.pick===i).sort((a,b)=>a.pickNo-b.pickNo);
     x.fillStyle=TC[i]; x.fillRect(80+cw*i+10, top, cw-20, 6);
@@ -2254,7 +2256,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-11-30a';
+const PAGE_VER = '2026-12-05a';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
