@@ -1527,7 +1527,7 @@ function renderLive(){
 /* ── 팀 칸: 뽑힌 카드가 들어오고, 결과 확인 때 순서대로 뒤집힘 ── */
 let seenPicks = new Set(), wasRevealed = null, flipAnim = false, flipDone = new Set();
 function teamsHTML(done, turn){
-  const per = Math.ceil(D.total/3);
+  const per = Math.ceil(D.total/(D.captains.length||3));
   return '<div class="teams">' + D.captains.map((c,i)=>{
     const mem = D.pool.filter(p=>p.pick===i).sort((a,b)=>a.pickNo-b.pickNo);
     const cards = mem.map((m,k)=>{
@@ -2256,7 +2256,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-12-05a';
+const PAGE_VER = '2026-12-05b';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
