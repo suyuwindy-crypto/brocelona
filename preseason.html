@@ -2022,7 +2022,7 @@ function renderBoard(){
     h += '<div class="sc" style="padding:8px">';
     if(D0.rounds.length) h += '<table class="ttab"><tr><th style="text-align:left">팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th></tr>' +
       D0.table.map(t=>`<tr><td class="tn ${TCL[t.team]}">${TKO[t.team]}</td><td>${t.p}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf-t.ga>0?'+':''}${t.gf-t.ga}</td><td class="pt">${t.pts}</td></tr>`).join('') + '</table>';
-    h += '<div class="squads">' + TK.map(k=>`<div class="squad ${TCL[k]}"><div class="sh">TEAM ${k.toUpperCase()}</div><div class="sm">${D0.teams[k].map(m=>m.role==='주장'?`<b>${esc(m.name)}(C)</b>`:esc(m.name)).join(' · ')||'-'}</div></div>`).join('') + '</div>';
+    h += '<div class="squads">' + TK.filter(k=>D0.teams[k].length).map(k=>`<div class="squad ${TCL[k]}"><div class="sh">TEAM ${k.toUpperCase()}</div><div class="sm">${D0.teams[k].map(m=>(m.role==='주장'?`<b>${esc(m.name)}(C)</b>`:esc(m.name)) + (m.from?` <small>R${m.from}-${m.to}</small>`:'')).join(' · ')||'-'}</div></div>`).join('') + '</div>';
     h += '</div>' + matchHTML(D0) + '<div style="display:none">';
     h += '</div>';
   }
@@ -2143,10 +2143,14 @@ function recInit(){
 function recLoadDay(){
   const D0 = B.days.find(d=>d.date===REC.date);
   REC.teams = { blue:[], yellow:[], red:[] }; REC.dirtyTeams = false;
-  if(D0) TK.forEach(k=>REC.teams[k] = D0.teams[k].map(m=>m.name));
+  if(D0) TK.forEach(k=>REC.teams[k] = D0.teams[k].map(m=>m.name + (m.from ? `(${m.from}-${m.to})` : '')));
   REC.round = D0 && D0.rounds.length ? Math.max(...D0.rounds.map(r=>r.r))+1 : 1;
   REC.goals = []; REC.pend = null;
 }
+// 이름 뒤 '(1-4)' = 그 라운드 구간만 그 팀. recOn(k) = 지금 입력 중인 라운드에 그 팀에서 뛴 사람
+function recPart(t){ const m = String(t).match(/^(.*?)\((\d+)\s*[-~]\s*(\d+)\)$/); return m ? { name:m[1].trim(), from:+m[2], to:+m[3] } : { name:String(t).trim(), from:0, to:0 }; }
+function recOn(k){ return REC.teams[k].map(recPart).filter(m=>!m.from || (REC.round >= m.from && REC.round <= m.to)).map(m=>m.name); }
+function recLive(){ return TK.filter(k=>REC.teams[k].length); }
 function renderRec(){
   const a = document.getElementById('b-admin'); a.style.display = 'block'; syncLock2();
   if(!adminPw || !B.admin){
@@ -2154,52 +2158,54 @@ function renderRec(){
     return;
   }
   if(!REC.teams) recInit();
-  const D0 = B.days.find(d=>d.date===REC.date), hasTeams = TK.every(k=>REC.teams[k].length);
+  const D0 = B.days.find(d=>d.date===REC.date), live = recLive(), hasTeams = live.length >= 2;
+  if(hasTeams){ if(!live.includes(REC.a)) REC.a = live[0]; if(!live.includes(REC.b) || REC.b === REC.a) REC.b = live.find(k=>k!==REC.a); }
   let h = `<div class="rec"><h3>📝 경기 기록 입력</h3>
     <h4>① 경기 날짜</h4><input type="date" id="rc-date" value="${REC.date}" onchange="REC.date=this.value;recLoadDay();renderRec()">
-    <h4>② 팀 편성 (첫 번째 이름이 주장 · 쉼표로 구분 · 실제로 뛴 사람만)</h4>` +
+    <h4>② 팀 편성 (첫 번째 이름이 주장 · 쉼표로 구분 · 실제로 뛴 사람만)</h4><div class="muted" style="margin-bottom:6px">2파전이면 한 팀은 비워 두세요. 중간에 팀을 옮긴 사람은 두 팀에 <b>이름(1-4)</b>, <b>이름(5-8)</b>처럼 뛴 라운드를 적어요.</div>` +
     TK.map(k=>`<div class="trow"><span class="${TCL[k]}">${TKO[k]}</span><input type="text" id="rc-t-${k}" value="${esc(REC.teams[k].join(', '))}" oninput="REC.dirtyTeams=true" placeholder="주장, 선수, 선수…"></div>`).join('') +
     `<div class="row">${B.draft?'<button onclick="recFromDraft()">🎯 드래프트 결과 불러오기</button>':''}<button onclick="recSaveTeams()">💾 팀 편성 저장</button></div>`;
   if(hasTeams && !REC.dirtyTeams){
     const sa = REC.goals.filter(g=>g.team===REC.a).length, sb = REC.goals.filter(g=>g.team===REC.b).length;
-    const opt = (v)=>TK.map(k=>`<option value="${k}" ${k===v?'selected':''}>${TKO[k]}</option>`).join('');
+    const opt = (v)=>live.map(k=>`<option value="${k}" ${k===v?'selected':''}>${TKO[k]}</option>`).join('');
     h += `<h4>③ 라운드 입력</h4><div class="pick2"><select onchange="REC.a=this.value;REC.goals=[];REC.pend=null;renderRec()">${opt(REC.a)}</select>
-      <span style="display:flex;align-items:center;gap:4px;font-size:12px">R <input type="number" min="1" max="30" value="${REC.round}" style="width:58px" onchange="REC.round=+this.value||1"></span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:12px">R <input type="number" min="1" max="30" value="${REC.round}" style="width:58px" onchange="REC.round=+this.value||1;renderRec()"></span>
       <select onchange="REC.b=this.value;REC.goals=[];REC.pend=null;renderRec()">${opt(REC.b)}</select></div>`;
     if(REC.a === REC.b) h += '<div class="muted" style="margin-top:8px">서로 다른 두 팀을 골라 주세요.</div>';
     else {
       h += `<div class="scoreline"><span class="${TCL[REC.a]}">${sa}</span> : <span class="${TCL[REC.b]}">${sb}</span></div>`;
       if(REC.pend){
-        const mates = REC.teams[REC.pend.team].filter(n=>n!==REC.pend.scorer);
+        const mates = recOn(REC.pend.team).filter(n=>n!==REC.pend.scorer);
         h += `<div class="ask"><b>${esc(REC.pend.scorer)}</b> 골! 도움은?<div class="nb" style="margin-top:6px">${mates.map((n,i)=>`<button onclick="recAssist(${i})">${esc(n)}</button>`).join('')}<button class="og" onclick="recAssist(-1)">도움 없음</button></div></div>`;
       } else {
         h += '<div class="muted" style="margin-bottom:6px">골 넣은 선수 이름을 누르세요 (골마다 한 번씩)</div><div class="cols2">' + [REC.a,REC.b].map(k=>
-          `<div><div class="hd3 ${TCL[k]}">${TKO[k]} 득점</div><div class="nb">${REC.teams[k].map((n,i)=>`<button onclick="recGoal('${k}',${i})">${esc(n)}</button>`).join('')}<button class="og" onclick="recGoal('${k}',-1)">상대 자책골</button></div></div>`).join('') + '</div>';
+          `<div><div class="hd3 ${TCL[k]}">${TKO[k]} 득점</div><div class="nb">${recOn(k).map((n,i)=>`<button onclick="recGoal('${k}',${i})">${esc(n)}</button>`).join('')}<button class="og" onclick="recGoal('${k}',-1)">상대 자책골</button></div></div>`).join('') + '</div>';
       }
       if(REC.goals.length) h += '<div class="glist">' + REC.goals.map((g,i)=>`<div><span><span class="${TCL[g.team]}">●</span> ${esc(g.scorer)}${g.assist?` (${esc(g.assist)})`:''}</span><button onclick="REC.goals.splice(${i},1);renderRec()">삭제</button></div>`).join('') + '</div>';
       h += `<div class="row"><button onclick="recSaveRound()" ${REC.pend?'disabled':''}>💾 R${REC.round} 저장 (${sa} : ${sb})</button></div>`;
     }
     if(D0 && D0.rounds.length) h += '<h4>저장된 라운드</h4><div class="saved">' + D0.rounds.map(R=>
       `<div><span>R${R.r} <span class="${TCL[R.a]}">${TKO[R.a]}</span> ${R.sa} : ${R.sb} <span class="${TCL[R.b]}">${TKO[R.b]}</span></span><span><button onclick="recEdit(${R.r})">수정</button><button onclick="recDel(${R.r})">삭제</button></span></div>`).join('') + '</div>';
-  } else h += `<div class="muted" style="margin-top:10px">${REC.dirtyTeams?'팀 편성을 저장하면 라운드 입력이 열려요.':'세 팀 편성을 먼저 저장해 주세요.'}</div>`;
+  } else h += `<div class="muted" style="margin-top:10px">${REC.dirtyTeams?'팀 편성을 저장하면 라운드 입력이 열려요.':'팀 편성을 먼저 저장해 주세요 (두 팀 이상).'}</div>`;
   a.innerHTML = h + '</div>';
 }
 function syncLock2(){ const l=document.getElementById('lock'); if(!l) return; const ok = isAdminPage && B && B.admin; l.textContent = ok ? '🔓' : '🔒'; l.classList.toggle('on', !!ok); }
 function recFromDraft(){ TK.forEach((k,i)=>{ REC.teams[k] = (B.draft[i]||[]).slice(); }); REC.dirtyTeams = true; renderRec(); REC.dirtyTeams = true; toast('드래프트 결과를 불러왔어요 — 확인 후 저장'); }
 async function recSaveTeams(){
   const teams = {}; TK.forEach(k=>teams[k] = document.getElementById('rc-t-'+k).value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean));
-  const all = [].concat(...TK.map(k=>teams[k])); const dup = all.find((n,i)=>all.indexOf(n)!==i);
-  if(dup){ toast(dup+' 이름이 두 번 들어갔어요'); return; }
+  const all = [].concat(...TK.map(k=>teams[k])).map(recPart);
+  const dup = all.find((m,i)=>all.some((o,j)=>j!==i && o.name===m.name && (!m.from || !o.from || !(m.to < o.from || o.to < m.from))));
+  if(dup){ toast(dup.name+' 이름이 겹쳐요. 팀을 옮겼으면 이름(1-4), 이름(5-8)처럼 라운드를 적어 주세요'); return; }
   const d = await api({ action:'pbTeams', admin:adminPw, date:REC.date, teams:JSON.stringify(teams) });
   if(!d.ok){ toast('저장 실패'); return; }
   toast(`팀 편성 저장 (${d.count}명)`); await loadBoard(); recLoadDay(); renderRec();
 }
 function recGoal(k, i){
   if(i < 0){ REC.goals.push({ team:k, scorer:'자책골', assist:'' }); renderRec(); return; }
-  REC.pend = { team:k, scorer:REC.teams[k][i] }; renderRec();
+  REC.pend = { team:k, scorer:recOn(k)[i] }; renderRec();
 }
 function recAssist(i){
-  const mates = REC.teams[REC.pend.team].filter(n=>n!==REC.pend.scorer);
+  const mates = recOn(REC.pend.team).filter(n=>n!==REC.pend.scorer);
   REC.goals.push({ team:REC.pend.team, scorer:REC.pend.scorer, assist: i<0 ? '' : mates[i] }); REC.pend = null; renderRec();
 }
 async function recSaveRound(){
@@ -2256,7 +2262,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-12-05b';
+const PAGE_VER = '2026-12-06a';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
