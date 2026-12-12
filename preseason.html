@@ -1150,6 +1150,24 @@ function raw6(code){ code = String(code||''); return (code.length===4 && R4[code
 /* ── 16유형 = 풋살 포지션 4 × 스타일 4 (저장 코드는 예전 4글자 그대로 두고, 화면에서만 16유형으로 묶어 보여줌) ──
  *  포지션: 첫 글자 F→피보 · M→아라 · A→픽소 · H→유니버설
  *  스타일: 나머지 세 글자(움직임·판단·무기) 조합 → 돌파형 / 투지형 / 조율형 / 살림꾼형 (각 4조합씩) */
+/* ═══ 영문 병기 모드 (외국인 주장용): 주소에 ?en 을 붙이면 그 폰에서 켜지고, ?ko 로 끔 ═══ */
+const EN = (()=>{ const q = new URLSearchParams(location.search); if(q.has('en')) ls.set('ps_en','1'); if(q.has('ko')) ls.set('ps_en',''); return ls.get('ps_en') === '1'; })();
+const tr = (ko, en)=> EN ? en : ko;
+const POS_EN = { F:['PIV','Pivot','Target man up front: receives and finishes'], M:['ALA','Ala','Winger: links attack and defence on the flank'], A:['FIX','Fixo','Last man: defends and builds from the back'], H:['UNI','Universal','Can play any position'] };
+const STY_EN = { D:['Drib','Dribbler','Beats players with skill and boldness'], T:['Fight','Fighter','Runs a lot and wins duels'], C:['Lead','Conductor','Leads with voice and decisions'], S:['Hold','Anchor','Holds position and quietly supports'] };
+const T16_EN = { PD:'Breaks through and finishes alone. Give him the ball and something happens.', PT:'Holds off defenders with his body and battles until it becomes a goal.',
+  PC:'Leads from the front with his voice and finishes calmly at key moments.', PS:'Does not move much, but is always where he needs to be.',
+  AD:'Takes on defenders 1v1 on the flank and cuts inside.', AT:'Runs up and down nonstop, covering both attack and defence.',
+  AC:'Controls the tempo from the flank and opens passing lanes.', AS:'Quietly becomes the link between teammates.',
+  FD:'Wins the ball at the back and carries it forward himself.', FT:'Throws his body in to block. Hard to beat 1v1.',
+  FC:'Reads the whole game from the back and organises positions.', FS:'Never leaves his spot. Quiet but reliable.',
+  UD:'Drives forward with the ball from any position.', UT:'Runs anywhere to win it back. Fills gaps with his legs.',
+  UC:'Switches positions and designs the whole game.', US:'Does his job in whatever position he is given.' };
+const STAR_EN = { '호나우두 (R9)':'Ronaldo (R9)', '홀란':'Haaland', '호날두':'C. Ronaldo', '케인':'Kane', '메시':'Messi', '박지성':'Park Ji-sung', '베컴':'Beckham', '이니에스타':'Iniesta',
+  '라모스':'Ramos', '김민재':'Kim Min-jae', '판 다이크':'Van Dijk', '말디니':'Maldini', '손흥민':'Son Heung-min', '루니':'Rooney', '지단':'Zidane', '이영표':'Lee Young-pyo' };
+const starN = n => EN && STAR_EN[n] ? STAR_EN[n] + ' (' + n + ')' : n;
+if(EN){ const e = { AD:['Attack','Defence'], SL:['Finish','Link'], EP:['Work rate','Positioning'], BC:['Bold','Calm'], TM:['Technique','Physical'], VQ:['Vocal','Quiet'] }; AXES.forEach(x=>{ x.an = e[x.k][0]; x.bn = e[x.k][1]; }); }
+const TEND_EN = { E:'Work rate', P:'Positioning', B:'Bold', C:'Calm', T:'Technique', M:'Physical', V:'Vocal', Q:'Quiet' };
 const POS = { F:['P','피보','맨 앞에서 받아 주고 마무리하는 자리'], M:['A','아라','측면에서 공수를 오가며 잇는 자리'], A:['F','픽소','맨 뒤에서 막고 풀어 주는 자리'], H:['U','유니버설','어느 자리든 소화하는 선수'] };
 const STYK = { EBG:'D',EBT:'D',ECT:'D',PBG:'D', EBW:'T',EBI:'T',ECI:'T',ECW:'T', ECG:'C',PBW:'C',PCG:'C',PCW:'C', PBT:'S',PBI:'S',PCT:'S',PCI:'S' };
 const STY = { D:['돌파형','기술과 과감함으로 직접 뚫는다'], T:['투지형','많이 뛰고 몸으로 부딪친다'], C:['조율형','말과 판단으로 팀을 움직인다'], S:['살림꾼형','자리를 지키며 묵묵히 받쳐 준다'] };
@@ -1165,14 +1183,16 @@ const T16 = {
 };
 function c4(code){ code = String(code||''); try{ const r = raw6(code); return r.length===6 ? to4(r) : code; }catch(e){ return code; } }
 function key16(code){ const c = c4(code); return (POS[c[0]] && STYK[c.slice(1)]) ? POS[c[0]][0] + STYK[c.slice(1)] : ''; }
-function lab16(code, short){ const c = c4(code), k = key16(code); if(!k) return code; return short ? POS[c[0]][1].slice(0,2) + '·' + STY[k[1]][0].replace('형','').slice(0,2) : POS[c[0]][1] + ' · ' + STY[k[1]][0]; }
+function lab16(code, short){ const c = c4(code), k = key16(code); if(!k) return code;
+  if(EN) return short ? POS_EN[c[0]][0] + '·' + STY_EN[k[1]][0] : POS_EN[c[0]][1] + ' · ' + STY_EN[k[1]][1] + ' (' + POS[c[0]][1] + ' · ' + STY[k[1]][0] + ')';
+  return short ? POS[c[0]][1].slice(0,2) + '·' + STY[k[1]][0].replace('형','').slice(0,2) : POS[c[0]][1] + ' · ' + STY[k[1]][0]; }
 ['케인','베컴','루니'].forEach(n=>{ FLAG[n] = FLAG['제라드']; });
 const TEND = { E:'활동량', P:'위치', B:'과감', C:'침착', T:'기술', M:'피지컬', V:'지휘', Q:'묵묵' };
-function words4(code){ const r = raw6(c4(code)); return r.length===6 ? [TEND[r[2]], TEND[r[3]], TEND[r[4]], TEND[r[5]]] : []; }   // 세부 성향 4가지
+function words4(code){ const r = raw6(c4(code)); return r.length===6 ? [r[2],r[3],r[4],r[5]].map(x=>EN ? TEND_EN[x] : TEND[x]) : []; }   // 세부 성향 4가지
 // TYPES[code] → [아이콘, 유형 이름, 설명, 닮은 선수]
 function typeOf(code){
   const k = key16(code); if(!k) return ['❔','알 수 없음','',''];
-  return [T16[k][0], lab16(code), T16[k][1], T16[k][2]];
+  return [T16[k][0], lab16(code), EN ? T16_EN[k] + '<br><span style="opacity:.65">' + T16[k][1] + '</span>' : T16[k][1], T16[k][2]];
 }
 const TYPES = new Proxy({}, { get:(_, code)=>typeOf(code) });
 const TEAM_CLS = ['tA','tB','tC'], TEAM_LBL = ['TEAM BLUE','TEAM YELLOW','TEAM RED'];
@@ -1297,7 +1317,7 @@ function axisBars(sc, code){
 }
 function starHTML(name, small){
   const fl = FLAG[name] || '⚽';
-  return `<div class="star ${small?'sm':''}"><div class="ava"><svg viewBox="0 0 40 40"><circle cx="20" cy="14" r="7.5"/><path d="M5 40c0-9.5 6.7-15 15-15s15 5.5 15 15z"/></svg><i>${fl}</i></div><div><span>플레이 스타일이 닮은 선수</span><b>${esc(name)}</b></div></div>`;
+  return `<div class="star ${small?'sm':''}"><div class="ava"><svg viewBox="0 0 40 40"><circle cx="20" cy="14" r="7.5"/><path d="M5 40c0-9.5 6.7-15 15-15s15 5.5 15 15z"/></svg><i>${fl}</i></div><div><span>${tr('플레이 스타일이 닮은 선수','Plays like')}</span><b>${esc(starN(name))}</b></div></div>`;
 }
 function showResult(r, fromPrev){
   const t = TYPES[r.code];
@@ -1326,12 +1346,14 @@ function resetTest(){ saveProg(''); show('t-intro'); }
 const PV = { ST:['피보','맨 앞에서 받아 주고 골을 넣는 사람','🎯'], PM:['아라','측면에서 흔들고 이어 주는 사람','⚡'], SW:['픽소','맨 뒤에서 든든하게 막고 풀어 주는 사람','🛡️'],
              BW:['골레이로','골문을 맡기면 제일 믿음직한 사람','🧤'], BB:['유니버설','어느 자리에 세워도 잘하는 사람','🔗'], CP:['캡틴','말과 리딩으로 팀을 움직이는 사람','📣'] };
 const PVK = Object.keys(PV);
+if(EN){ const e = { ST:['Pivot','Receives up front and scores'], PM:['Ala','Shakes and links on the flank'], SW:['Fixo','Solid at the back, builds play'], BW:['Goalkeeper','Most trusted in goal'], BB:['Universal','Good in any position'], CP:['Captain','Moves the team with voice and leading'] };
+  PVK.forEach(k=>{ PV[k][0] = e[k][0] + ' ' + PV[k][0]; PV[k][1] = e[k][1]; }); }
 // 서버 배지 문자열 풀기: 'ST+SW|CP' → 포지션 [ST,SW] + 캡틴
 function peerP(c){ const [a,b] = String(c||'').split('|'); return { pos:(a ? a.split('+') : []).filter(k=>PV[k] && k!=='CP'), cp: b==='CP' || a==='CP' }; }
 function peerIcons(c){ const p = peerP(c); return p.pos.map(k=>PV[k][2]).join('') + (p.cp ? PV.CP[2] : ''); }
 function peerShort(c){ const p = peerP(c); return [p.pos.map(k=>PV[k][0]).join('/'), p.cp ? '캡틴' : ''].filter(Boolean).join(' · '); }
 function peerB(c){ const p = peerP(c); if(!p.pos.length && !p.cp) return '';
-  return '<div class="pvw">' + (p.pos.length ? `<span class="pvb">${p.pos.map(k=>PV[k][2]).join('')} 동료 추천 · <b>${p.pos.map(k=>PV[k][0]).join(' / ')}</b></span>` : '') + (p.cp ? `<span class="pvb cp">${PV.CP[2]} <b>캡틴</b></span>` : '') + '</div>'; }
+  return '<div class="pvw">' + (p.pos.length ? `<span class="pvb">${p.pos.map(k=>PV[k][2]).join('')} ${tr('동료 추천','Teammates say')} · <b>${p.pos.map(k=>PV[k][0]).join(' / ')}</b></span>` : '') + (p.cp ? `<span class="pvb cp">${PV.CP[2]} <b>${tr('캡틴','Captain 캡틴')}</b></span>` : '') + '</div>'; }
 let pv = { i:0, picks:{}, roster:[], me:'' };
 // 성향 검사 마지막(키퍼 문항) 뒤에 바로 이어지는 단계 — 따로 들어가는 메뉴는 없음
 async function afterGK(){
@@ -1413,9 +1435,9 @@ function renderDraft(){
   const nextUp = order.slice(D.pickCount+1, D.pickCount+5).map(i=>`<b class="${TEAM_CLS[i]}">${esc(D.captains[i])}</b>`).join(' → ');
   let h = '<div class="turnbar">' + (done
     ? `<span class="tn">DRAFT COMPLETE</span><div class="who">🏁 드래프트 종료</div><div class="nx">${D.revealed?'결과 공개! 카드를 눌러 확인하세요':(revealTxt()?`${revealTxt()}에 카드가 자동으로 뒤집혀요`:'운영자가 결과 확인을 누르면 카드가 뒤집혀요')}</div>`
-    : `<span class="tn">NOW PICKING · ${D.pickCount+1} / ${D.total}</span><div class="who ${TEAM_CLS[turn]}">${esc(D.captains[turn])} <small>주장 차례</small></div>` +
-      (myTurn ? '<div class="me">🎯 내 차례! 아래에서 선수를 고르세요</div>' : '') +
-      (nextUp ? `<div class="nx">다음 → ${nextUp}</div>` : '')) + '</div>';
+    : `<span class="tn">NOW PICKING · ${D.pickCount+1} / ${D.total}</span><div class="who ${TEAM_CLS[turn]}">${esc(D.captains[turn])} <small>${tr('주장 차례','picking now')}</small></div>` +
+      (myTurn ? `<div class="me">🎯 ${tr('내 차례! 아래에서 선수를 고르세요','YOUR TURN! Pick a player below')}</div>` : '') +
+      (nextUp ? `<div class="nx">${tr('다음','Next')} → ${nextUp}</div>` : '')) + '</div>';
   h += '<button class="livebtn" onclick="openLive()">📺 중계 화면으로 보기</button>';
   // 드래프트 중: 이번 참가자 이름 전체(가나다순 · 뽑혔는지 여부는 표시하지 않음) → 주장이 유형을 보며 누구일지 짐작해 볼 수 있게
   if(!done && Array.isArray(D.nameList) && D.nameList.length)
@@ -1432,8 +1454,8 @@ function renderDraft(){
   }
   // 풀
   const left = D.pool.filter(p=>p.pick===null).length;
-  h += `<div class="sec">남은 카드 · ${left}장</div>`;
-  if(left) h += '<div class="filter">' + [['all','전체'],['A','공격형'],['D','수비형'],['gk','🧤 키퍼']].map(([k,t])=>`<button class="${filt===k?'on':''}" onclick="setFilt('${k}')">${t}</button>`).join('') + '</div>';
+  h += `<div class="sec">${tr('남은 카드 · '+left+'장', left+' cards left')}</div>`;
+  if(left) h += '<div class="filter">' + [['all',tr('전체','All')],['A',tr('공격형','Attack')],['D',tr('수비형','Defence')],['gk','🧤 '+tr('키퍼','GK')]].map(([k,t])=>`<button class="${filt===k?'on':''}" onclick="setFilt('${k}')">${t}</button>`).join('') + '</div>';
   else h += '<div class="muted" style="text-align:center;padding:10px 0">모든 카드가 팀에 들어갔어요</div>';
   let list = D.pool.filter(p=>p.pick===null).sort((a,b)=>a.no-b.no);
   if(filt==='A'||filt==='D') list = list.filter(p=>raw6(p.code)[0]===filt);
@@ -1441,10 +1463,10 @@ function renderDraft(){
   h += '<div class="pool">' + list.map(p=>{
     const t = TYPES[p.code], taken = p.pick !== null; let dt;
     return `<div class="pc ${taken?'taken':''}" id="pc-${p.id}" onclick="openSheet('${p.id}')"><div class="no">PLAYER #${String(p.no).padStart(2,'0')}</div><div class="em">${t[0]}</div>
-      <div class="cd c16">${lab16(p.code)}${(dt=diffTags(p))?`<span class="dup">같은 유형 ${dt.n}명</span>`:''}</div>${peerB(p.peer)}<div class="w4s">${words4(p.code).join(' · ')}</div>${t[3]?`<div class="st2">${FLAG[t[3]]||'⚽'} ${esc(t[3])} 스타일</div>`:''}<div class="ds">${t[2]}</div>${p.gk?'<span class="gkb">🧤 키퍼 가능</span>':''}
+      <div class="cd c16">${lab16(p.code)}${(dt=diffTags(p))?`<span class="dup">${tr('같은 유형 '+dt.n+'명', dt.n+' same type')}</span>`:''}</div>${peerB(p.peer)}<div class="w4s">${words4(p.code).join(' · ')}</div>${t[3]?`<div class="st2">${FLAG[t[3]]||'⚽'} ${esc(starN(t[3]))} ${tr('스타일','style')}</div>`:''}<div class="ds">${t[2]}</div>${p.gk?`<span class="gkb">🧤 ${tr('키퍼 가능','Can play GK')}</span>`:''}
       ${dt?`<div class="diff">${dt.tags.length?dt.tags.map(x=>`<span>✦ ${x.txt}</span>`).join(''):'<span>✦ 같은 유형과 응답이 완전히 같아요</span>'}</div>`:''}
       ${miniBars(p.scores||{}, p.code)}${showName(p)?`<div class="real">👤 ${esc(p.name)}</div>`:''}
-      ${taken?`<div class="tag ${TEAM_CLS[p.pick]}">${TEAM_LBL[p.pick]}</div>`:(myTurn?`<button class="pickbtn" onclick="event.stopPropagation();pick('${p.id}',${p.no})">이 선수 픽</button>`:'')}${p.ans?'<div class="more">평소 습관 18가지 보기 ›</div>':''}</div>`;
+      ${taken?`<div class="tag ${TEAM_CLS[p.pick]}">${TEAM_LBL[p.pick]}</div>`:(myTurn?`<button class="pickbtn" onclick="event.stopPropagation();pick('${p.id}',${p.no})">${tr('이 선수 픽','PICK this player')}</button>`:'')}${p.ans?'<div class="more">평소 습관 18가지 보기 ›</div>':''}</div>`;
   }).join('') + '</div>';
   const revealNow = wasRevealed === false && D.revealed;
   el.innerHTML = h;
@@ -1516,7 +1538,7 @@ function renderLive(){
   if(last){ const t=TYPES[last.code];
     h += `<div class="last ${TEAM_CLS[last.pick]}" style="border-color:currentColor"><div class="lk">LAST PICK · ${esc(D.captains[last.pick])} 주장</div>
       <div style="font-size:40px;line-height:1.1;margin-top:4px">${t[0]}</div><div class="lc c16">${t[1]}</div><div class="ln" style="color:var(--text)">#${String(last.no).padStart(2,'0')} ${words4(last.code).join(' · ')}</div>
-      ${t[3]?`<div class="ld" style="font-weight:900;color:var(--navy)">⚽ ${esc(t[3])} 스타일</div>`:''}<div class="ld">${t[2]}</div>${showName(last)?`<div class="ld" style="color:var(--gold);font-weight:700">👤 ${esc(last.name)}</div>`:''}</div>`;
+      ${t[3]?`<div class="ld" style="font-weight:900;color:var(--navy)">⚽ ${esc(starN(t[3]))} ${tr('스타일','style')}</div>`:''}<div class="ld">${t[2]}</div>${showName(last)?`<div class="ld" style="color:var(--gold);font-weight:700">👤 ${esc(last.name)}</div>`:''}</div>`;
   }
   h += teamsHTML(done, turn);
   const left = D.pool.filter(p=>p.pick===null);
@@ -1533,7 +1555,7 @@ function teamsHTML(done, turn){
     const cards = mem.map((m,k)=>{
       const t = TYPES[m.code], isNew = !seenPicks.has(m.id), flip = showName(m) && (!flipAnim || flipDone.has(m.id));
       return `<div class="tcard ${flip?'flip':''} ${isNew?'new':''}" data-id="${m.id}" data-k="${m.pickNo}" onclick="cardTap('${m.id}')"><div class="in">
-        <div class="f front"><span class="e">${t[0]}</span><span class="t"><b class="c16s">${lab16(m.code,1)}</b><span>${m.gk?'🧤':''}${peerIcons(m.peer)}#${String(m.no).padStart(2,'0')} ${esc(t[3] ? t[3].replace(/ \(.*\)$/,'')+'형' : t[1])}</span></span>${guessOn() && GUESS[m.id] ? `<span class="gl">${esc(GUESS[m.id])}</span>` : ''}</div>
+        <div class="f front"><span class="e">${t[0]}</span><span class="t"><b class="c16s">${lab16(m.code,1)}</b><span>${m.gk?'🧤':''}${peerIcons(m.peer)}#${String(m.no).padStart(2,'0')} ${esc(t[3] ? (EN && STAR_EN[t[3]] ? STAR_EN[t[3]].replace(/ \(.*\)$/,'') + ' type' : t[3].replace(/ \(.*\)$/,'')+'형') : t[1])}</span></span>${guessOn() && GUESS[m.id] ? `<span class="gl">${esc(GUESS[m.id])}</span>` : ''}</div>
         <div class="f back"><span class="nm2">${esc(m.name||'')}</span><span class="cd2">${lab16(m.code,1)} · #${String(m.no).padStart(2,'0')}</span>${D.revealed && GUESS[m.id] ? `<span class="gr ${GUESS[m.id]===m.name?'ok':'no'}">${GUESS[m.id]===m.name?'✓':'✗ '+esc(GUESS[m.id])}</span>` : ''}</div></div></div>`;
     }).join('');
     const empty = Math.max(0, per - mem.length);
@@ -1558,18 +1580,18 @@ function openSheet(id, refresh){
   sheetId = id;
   const t = TYPES[p.code], taken = p.pick !== null, done = D.status==='done';
   const myTurn = me && !done && me.cap === D.turn;
-  let h = `<div class="grab"></div><div class="hd2"><div class="e">${t[0]}</div><div><div class="muted">PLAYER #${String(p.no).padStart(2,'0')}${p.gk?' · 🧤 키퍼 가능':''}</div><div class="c c16">${t[1]}</div><div class="n">${(POS[c4(p.code)[0]]||['','',''])[2]}</div></div></div><div class="w4" style="justify-content:flex-start;margin-top:8px">${words4(p.code).map(w=>`<span>${w}</span>`).join('')}</div>
+  let h = `<div class="grab"></div><div class="hd2"><div class="e">${t[0]}</div><div><div class="muted">PLAYER #${String(p.no).padStart(2,'0')}${p.gk?' · 🧤 '+tr('키퍼 가능','Can play GK'):''}</div><div class="c c16">${t[1]}</div><div class="n">${EN ? (POS_EN[c4(p.code)[0]]||['','',''])[2] : (POS[c4(p.code)[0]]||['','',''])[2]}</div></div></div><div class="w4" style="justify-content:flex-start;margin-top:8px">${words4(p.code).map(w=>`<span>${w}</span>`).join('')}</div>
     ${peerB(p.peer)}${t[3]?starHTML(t[3],1):''}<div class="muted" style="margin-top:6px;font-size:13px;color:#475467">${t[2]}</div>${showName(p)?`<div class="real" style="margin-top:6px;color:var(--gold);font-weight:700">👤 ${esc(p.name)}</div>`:''}`;
   if(p.ans && p.ans.length === QS.length){
-    h += '<div class="sec" style="margin-top:16px">평소 이렇게 플레이해요</div>';
+    h += `<div class="sec" style="margin-top:16px">${tr('평소 이렇게 플레이해요','How they usually play (Korean)')}</div>`;
     AXES.forEach(ax=>{
       const idx = QS.map((q,i)=>q.ax===ax.k?i:-1).filter(i=>i>=0);
       h += `<div class="grp"><h4><i style="background:${ax.col}"></i>${ax.an} ↔ ${ax.bn}</h4>` +
-        idx.map(i=>`<div class="hb"><div class="q">${esc(QS[i].q)}</div><div class="a">→ ${esc(p.ans[i]==='a'?QS[i].a:QS[i].b)}</div></div>`).join('') + '</div>';
+        idx.map(i=>`<div class="hb"><div class="q">${esc(QS[i].q)}</div><div class="a">→ ${esc((QS[i].o['abcde'.indexOf(p.ans[i])]||[''])[0])}</div></div>`).join('') + '</div>';
     });
   } else h += '<div class="muted" style="margin-top:14px">세부 응답 정보가 없어요.</div>';
   if(taken) h += `<div class="turnbar" style="position:static;margin:16px 0 0;border-radius:12px"><span class="${TEAM_CLS[p.pick]}">${TEAM_LBL[p.pick]} · ${esc(D.captains[p.pick])} 주장</span>이 픽했어요</div>`;
-  else if(myTurn) h += `<button class="btn" style="margin-top:16px" onclick="closeSheet();pick('${p.id}',${p.no})">🎯 이 선수 픽</button>`;
+  else if(myTurn) h += `<button class="btn" style="margin-top:16px" onclick="closeSheet();pick('${p.id}',${p.no})">🎯 ${tr('이 선수 픽','PICK this player')}</button>`;
   h += '<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">닫기</button>';
   const body = document.getElementById('sheet-body'); const st = body.scrollTop;
   body.innerHTML = h; if(refresh) body.scrollTop = st;
@@ -1601,7 +1623,7 @@ function capLogout(){ me = null; ss.del('ps_cap'); renderDraft(); }
 let picking = false;
 async function pick(id, no){
   if(picking) return;
-  if(!confirm(`#${String(no).padStart(2,'0')} 선수를 픽할까요?`)) return;
+  if(!confirm(tr(`#${String(no).padStart(2,'0')} 선수를 픽할까요?`, `Pick player #${String(no).padStart(2,'0')}?`))) return;
   picking = true;
   try{
     const d = await api({ action:'psPick', cap:me.cap, pin:me.pin, id });
@@ -2262,7 +2284,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-12-11b';
+const PAGE_VER = '2026-12-12a';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
