@@ -916,6 +916,22 @@ body.hasdock #v-draft{padding-bottom:84px;}
 .authbox .ab{display:flex;gap:8px;margin-top:8px;}.authbox .ab .btn{flex:1;}
 .authbox .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.35);}
 .authbox .af{margin-top:12px;font-size:12px;color:#b8c7ce;text-align:center;}
+
+/* ── 룰 퀴즈 주차: 카드팩 · 문제별 결과 ── */
+.oxrow{display:flex;gap:10px;} .oxrow .opt{flex:1;text-align:center;font-size:34px;font-weight:900;padding:22px 0;font-family:'Barlow Condensed',sans-serif;}
+.posrow .opt b{display:block;font-size:16px;} .posrow .opt span{display:block;font-size:12px;color:var(--dim);margin-top:3px;font-weight:500;}
+.qzdots{margin:4px 0 8px;} .qzdots i{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:800;font-style:normal;margin:0 5px 5px 0;}
+.qzdots i.ok{background:#12a150;color:#fff;} .qzdots i.no{background:#e4e7ec;color:#98a2b3;text-decoration:line-through;}
+.qzr.ok .a{color:#12a150;} .qzr.no .a{color:#d92d20;} .ggd-ans .qzr.ok .a{color:#7dffb4;} .ggd-ans .qzr.no .a{color:#ff9a8f;}
+.qrev{padding:11px 12px;border:1px solid var(--line);border-left:4px solid #12a150;background:var(--panel);margin-bottom:6px;text-align:left;}
+.qrev.no{border-left-color:#d92d20;} .qrev .q{font-size:13.5px;font-weight:700;line-height:1.45;word-break:keep-all;}
+.qrev .m{font-size:12.5px;color:#d92d20;margin-top:5px;} .qrev .a{font-size:13px;font-weight:800;color:#12a150;margin-top:3px;} .qrev .x{font-size:12.5px;color:#475467;line-height:1.5;margin-top:4px;word-break:keep-all;}
+@keyframes holo{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.pc.holo,.rcard.holo,.tcard.holo .front{background:linear-gradient(115deg,#ffe0f0,#dff0ff,#e2ffe6,#fff6cf,#efe0ff,#ffe0f0)!important;background-size:300% 100%!important;animation:holo 6s linear infinite;border-color:#a97bff!important;box-shadow:0 0 0 1px #fff inset,0 4px 18px rgba(150,110,255,.35);}
+.pc.holo .em,.rcard.holo .emo,.tcard.holo .e{filter:none!important;}
+.pc.rook,.rcard.rook{border-style:dashed!important;background:#f3f4f6!important;} .pc.rook .cd,.rcard.rook .code{color:#98a2b3!important;}
+.pc.pa .cd,.rcard.pa .code{color:#b8860b;} .pc.pb .cd,.rcard.pb .code{color:#667085;} .pc.pc3 .cd,.rcard.pc3 .code{color:#a0522d;}
+.rcard.qz .code{letter-spacing:2px;font-size:28px;}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1189,35 +1205,111 @@ const T16 = {
   UD:['🌀','어느 자리에서든 공을 잡으면 앞으로 나아간다.','손흥민'],               UT:['🐆','어디든 달려가 뺏어 온다. 빈자리를 발로 메운다.','루니'],
   UC:['🧠','자리를 바꿔 가며 경기 전체를 설계한다.','지단'],                   US:['🔗','시키는 자리 어디서든 제 몫을 한다.','이영표'],
 };
+/* ═══ 이번 주 모드 ═══  'quiz' = 룰 퀴즈 10문제 + 희망 포지션 / 'type' = 성향 검사 18문항 (한 줄만 바꾸면 돌아감) */
+const WEEK_MODE = 'quiz';
+const QUIZ = WEEK_MODE === 'quiz';
+const QPOS = { PV:['🎯','피보','맨 앞에서 받아 주고 마무리하는 자리'], AL:['⚡','아라','측면에서 공수를 오가는 자리'], FX:['🛡️','픽소','맨 뒤에서 막고 풀어 주는 자리'], GK:['🧤','골레이로','골문을 지키는 자리'], AN:['🔗','어디든','팀이 필요한 자리 어디든'] };
+const QPK = Object.keys(QPOS);
+// 퀴즈 주차 카드 코드: QZ + 맞힌 개수(2자리) + 희망 포지션  예) QZ08PV
+function qzOf(code){ const m = /^QZ(\d{2})(PV|AL|FX|GK|AN)$/.exec(String(code||'')); return m ? { n:+m[1], pos:m[2] } : null; }
+// 맞힌 개수 → 카드팩 [아이콘, 이름, CSS 클래스, 한 줄 설명]
+function packOf(n){
+  return n >= 10 ? ['🌈','홀로그램 카드팩','holo','10문제를 전부 맞힌 룰 마스터']
+       : n >= 7  ? ['🥇','A팩','pa','룰을 거의 다 아는 선수']
+       : n >= 4  ? ['🥈','B팩','pb','기본 룰은 아는 선수']
+       : n >= 1  ? ['🥉','C팩','pc3','룰 공부가 필요한 선수']
+       :           ['🐣','완전 초짜 카드팩','rook','하나도 못 맞힌 완전 초짜'];
+}
+function packCls(code){ const z = qzOf(code); return z ? 'qz ' + packOf(z.n)[2] : ''; }
 function c4(code){ code = String(code||''); try{ const r = raw6(code); return r.length===6 ? to4(r) : code; }catch(e){ return code; } }
 function key16(code){ const c = c4(code); return (POS[c[0]] && STYK[c.slice(1)]) ? POS[c[0]][0] + STYK[c.slice(1)] : ''; }
-function lab16(code, short){ const c = c4(code), k = key16(code); if(!k) return code;
+function lab16(code, short){ const z = qzOf(code); if(z){ const pk = packOf(z.n); return short ? pk[1].replace(' 카드팩','') + '(' + z.n + ')' : pk[1] + ' (' + z.n + ')'; }
+  const c = c4(code), k = key16(code); if(!k) return code;
   if(EN) return short ? POS_EN[c[0]][0] + '·' + STY_EN[k[1]][0] : POS_EN[c[0]][1] + ' · ' + STY_EN[k[1]][1] + ' (' + POS[c[0]][1] + ' · ' + STY[k[1]][0] + ')';
   return short ? POS[c[0]][1].slice(0,2) + '·' + STY[k[1]][0].replace('형','').slice(0,2) : POS[c[0]][1] + ' · ' + STY[k[1]][0]; }
 ['케인','베컴','루니'].forEach(n=>{ FLAG[n] = FLAG['제라드']; });
 const TEND = { E:'활동량', P:'위치', B:'과감', C:'침착', T:'기술', M:'피지컬', V:'지휘', Q:'묵묵' };
-function words4(code){ const r = raw6(c4(code)); return r.length===6 ? [r[2],r[3],r[4],r[5]].map(x=>EN ? TEND_EN[x] : TEND[x]) : []; }   // 세부 성향 4가지
+function words4(code){ const z = qzOf(code); if(z) return ['희망 ' + QPOS[z.pos][0] + ' ' + QPOS[z.pos][1]];
+  const r = raw6(c4(code)); return r.length===6 ? [r[2],r[3],r[4],r[5]].map(x=>EN ? TEND_EN[x] : TEND[x]) : []; }   // 세부 성향 4가지
 // TYPES[code] → [아이콘, 유형 이름, 설명, 닮은 선수]
 function typeOf(code){
+  const z = qzOf(code); if(z){ const pk = packOf(z.n); return [pk[0], lab16(code), '룰 퀴즈 10문제 중 <b>' + z.n + '개</b> 정답 · ' + pk[3], '']; }
   const k = key16(code); if(!k) return ['❔','알 수 없음','',''];
   return [T16[k][0], lab16(code), EN ? T16_EN[k] + '<br><span style="opacity:.65">' + T16[k][1] + '</span>' : T16[k][1], T16[k][2]];
 }
 const TYPES = new Proxy({}, { get:(_, code)=>typeOf(code) });
 const TEAM_CLS = ['tA','tB','tC'], TEAM_LBL = ['TEAM BLUE','TEAM YELLOW','TEAM RED'];
 
+/* ═══ 룰 퀴즈 (이번 주 모드) ═══ */
+let QZQ = null, qpos = null;   // QZQ: 서버에서 받은 문제(정답은 서버에만 있음) · qpos: 희망 포지션
+async function loadQuiz(){
+  if(QZQ) return QZQ;
+  try{ const d = await api({ action:'psQuiz' }); if(d && d.ok && Array.isArray(d.qs) && d.qs.length) QZQ = d.qs; }catch(e){}
+  return QZQ;
+}
+const QL = () => QUIZ ? (QZQ || []) : QS;   // 지금 모드의 문항 목록
+// 카드 상세: 문제별로 맞혔는지(정답 자체는 보여주지 않음)
+function quizMarks(p, cls){
+  const z = qzOf(p.code), m = String(p.ans||'').split('').filter(c=>c==='o'||c==='x');
+  let h = `<div class="sec ga-t" style="margin-top:16px">룰 퀴즈 ${z.n}개 정답 · 문제별 결과</div>`;
+  if(!m.length) return h + '<div class="muted">문제별 기록이 없어요.</div>';
+  h += '<div class="qzdots">' + m.map((c,i)=>`<i class="${c==='o'?'ok':'no'}">${i+1}</i>`).join('') + '</div>';
+  if(QZQ) h += m.map((c,i)=> QZQ[i] ? `<div class="${cls} qzr ${c==='o'?'ok':'no'}"><div class="q">Q${i+1}. ${esc(QZQ[i].q)}</div><div class="a">${c==='o'?'⭕ 맞힘':'❌ 틀림'}</div></div>` : '').join('');
+  return h;
+}
+function renderPos(){
+  document.getElementById('t-gk').innerHTML = `<div class="qnum">LAST</div><div class="qtext">가장 뛰고 싶은 포지션은?</div>
+    <div class="posrow">${QPK.map(k=>`<button class="opt ${qpos===k?'sel':''}" onclick="setPos('${k}')"><b>${QPOS[k][0]} ${QPOS[k][1]}</b><span>${QPOS[k][2]}</span></button>`).join('')}</div>
+    <button class="btn" style="margin-top:6px;" id="gk-next" ${qpos?'':'disabled'} onclick="afterGK()">다음 →</button>
+    <div class="qnav"><button onclick="qi=QL().length-1;saveProg('q');show('t-q');renderQ()">← 이전</button><span class="muted">주장이 뽑을 때 참고해요</span></div>`;
+}
+function setPos(k){ qpos = k; saveProg('gk'); renderPos(); }
+async function quizFinish(){
+  const name = ls.get('ps_name') || '', card = document.getElementById('res-card'), msg = document.getElementById('res-msg');
+  const retry = t => `⚠️ ${t} <a href="#" onclick="quizFinish();return false;" style="color:var(--neon)">다시 제출하기</a>`;
+  show('t-res'); card.innerHTML = '<div class="card empty">📝 채점 중…</div>'; msg.textContent = '';
+  if(!(await ensureLogin(name))){ card.innerHTML = ''; msg.innerHTML = retry('로그인해야 제출돼요.'); return; }
+  let d;
+  try{ d = await api(authed({ action:'psSubmit', name, quiz: answers.map(a=>a==null?'':a).join(','), pos: qpos||'' })); }
+  catch(e){ card.innerHTML = ''; msg.innerHTML = retry('네트워크 오류로 제출하지 못했어요. 고른 답은 그대로 있어요.'); return; }
+  if(d.error){ card.innerHTML = ''; msg.innerHTML = retry('서버가 아직 퀴즈를 받을 준비가 안 됐어요 (운영자 확인 필요).'); return; }
+  if(d.msg === 'auth'){ authExpired(); card.innerHTML = ''; msg.innerHTML = retry('로그인이 풀렸어요.'); return; }
+  if(d.msg === 'invalid'){ card.innerHTML = ''; msg.innerHTML = retry('희망 포지션을 고른 뒤 다시 제출해 주세요.'); saveProg('gk'); return; }
+  saveProg('');
+  if(d.quiz){
+    (d.quiz.review||[]).forEach((v,i)=>{ v.q = (QZQ && QZQ[i]) ? QZQ[i].q : ''; });
+    const r = { name, code:'QZ' + String(d.quiz.score).padStart(2,'0') + qpos, gk: qpos==='GK', quiz:d.quiz };
+    ls.set('ps_result', JSON.stringify(r)); showResult(r, false);
+  } else {
+    let prev = null; try{ prev = JSON.parse(ls.get('ps_result')||'null'); }catch(e){}
+    if(prev && prev.name === name && qzOf(prev.code)) showResult(prev, false); else card.innerHTML = '';
+  }
+  if(d.ok && d.late) msg.innerHTML = '✅ <b>늦은 합류</b>로 저장! 드래프트 카드 풀 맨 뒤에 익명 카드로 들어갔어요.';
+  else if(d.ok) msg.innerHTML = '✅ 제출 완료! 주장에게는 <b>익명 카드</b>로만 보여요.';
+  else if(d.msg==='captain') msg.textContent = '⚠️ 이번 주 주장은 카드로 들어가지 않아요. 채점 결과는 내 화면에서만 볼 수 있어요.';
+  else if(d.msg==='draft_started') msg.textContent = '⚠️ 이미 드래프트 결과가 공개돼서 이번 주에는 반영되지 않아요.';
+  else if(d.msg==='not_roster') msg.textContent = '⚠️ 이번 경기 참가명단에 없는 이름이라 저장되지 않았어요.';
+  else if(d.msg==='already') msg.textContent = '⚠️ 이미 제출한 이름이에요. 처음 낸 답으로 만든 카드가 그대로 쓰여요. (다시 풀려면 운영자에게)';
+  else msg.textContent = '저장 실패 — 잠시 후 다시 시도해 주세요.';
+  if(d.msg !== 'not_roster'){ const v = await sendVotes(); if(v) msg.innerHTML += v; }
+}
+
 /* ═══ 검사 ═══ */
 let qi = 0, answers = [], order = [], gk = null, stage = '';
 // 검사 진행 상황을 폰에 저장 — 다른 탭·운영자 화면에 다녀오거나 새로고침돼도 하던 곳에서 이어감 (6시간 유효)
 function saveProg(st){ if(st !== undefined) stage = st;
   if(!stage){ ls.set('ps_prog',''); return; }
-  ls.set('ps_prog', JSON.stringify({ v:2, stage, qi, answers, order, gk, pv:{ i:pv.i, picks:pv.picks }, name: ls.get('ps_name')||'', t: Date.now() })); }
+  ls.set('ps_prog', JSON.stringify({ v: QUIZ ? 3 : 2, stage, qi, answers, order, gk, qpos, pv:{ i:pv.i, picks:pv.picks }, name: ls.get('ps_name')||'', t: Date.now() })); }
 async function resumeTest(){
   let p; try{ p = JSON.parse(ls.get('ps_prog')||'null'); }catch(e){ p = null; }
-  if(!p || p.v !== 2 || !p.stage || !p.name || Date.now() - p.t > 6*3600*1000 || !Array.isArray(p.answers) || p.answers.length !== QS.length) return false;
-  qi = Math.min(p.qi||0, QS.length-1); answers = p.answers; order = Array.isArray(p.order) && p.order.length===QS.length && p.order.every(Array.isArray) ? p.order : QS.map(q=>q.o.map((_,i)=>i)); gk = p.gk; stage = p.stage;
+  if(!p || p.v !== (QUIZ ? 3 : 2) || !p.stage || !p.name || Date.now() - p.t > 6*3600*1000 || !Array.isArray(p.answers)) return false;
+  if(QUIZ && !(await loadQuiz())) return false;
+  const L = QL(); if(p.answers.length !== L.length) return false;
+  qi = Math.min(p.qi||0, L.length-1); answers = p.answers; order = Array.isArray(p.order) && p.order.length===L.length && p.order.every(Array.isArray) ? p.order : L.map(q=>q.o.map((_,i)=>i)); gk = p.gk; qpos = p.qpos || null; stage = p.stage;
   if(stage === 'q'){ show('t-q'); renderQ(); }
+  else if(stage === 'gk' && QUIZ){ renderPos(); show('t-gk'); }
   else if(stage === 'gk'){ show('t-gk'); document.querySelectorAll('.gkrow button').forEach((b,i)=>b.classList.toggle('sel', gk !== null && (i===0) === (gk===true))); document.getElementById('gk-next').disabled = gk === null; }
-  else if(stage === 'vote'){ pv = { i: Math.min((p.pv&&p.pv.i)||0, PVK.length-1), picks:(p.pv&&p.pv.picks)||{}, roster:[], me:p.name }; show('t-vote');
+  else if(stage === 'vote'){ if(QUIZ) renderPos(); pv = { i: Math.min((p.pv&&p.pv.i)||0, PVK.length-1), picks:(p.pv&&p.pv.picks)||{}, roster:[], me:p.name }; show('t-vote');
     document.getElementById('t-vote').innerHTML = '<div class="empty">하던 곳을 불러오는 중…</div>'; await refreshVoteRoster(); }
   else return false;
   toast('하던 곳에서 이어서 해요');
@@ -1230,7 +1322,7 @@ async function refreshVoteRoster(){
     PVK.forEach(k=>{ if(pv.picks[k]) pv.picks[k] = pv.picks[k].filter(n=>pv.roster.includes(n)); }); }
   if(stage === 'vote' && pv.roster.length) renderVote();
 }
-function shuffleOpts(){ order = QS.map(q=>{ const a = q.o.map((_,i)=>i); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }); }
+function shuffleOpts(){ order = QL().map(q=>{ if(q.type === 'OX') return [0,1]; const a = q.o.map((_,i)=>i); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }); }
 async function loadRoster(){
   const sel = document.getElementById('t-name'), btn = document.getElementById('t-start');
   try{
@@ -1249,13 +1341,26 @@ async function loadRoster(){
     if(!roster.length){ sel.innerHTML = '<option value="">참가명단 등록 전이에요</option>'; btn.disabled = true; return; }
     const saved = ls.get('ps_name');
     sel.innerHTML = '<option value="">이름을 선택하세요</option>' + roster.map(n=>done.includes(n)
-      ? `<option value="" disabled>${esc(n)}  ✅ 검사 완료</option>`
+      ? `<option value="" disabled>${esc(n)}  ✅ ${QUIZ?'제출 완료':'검사 완료'}</option>`
       : `<option value="${esc(n)}" ${n===saved?'selected':''}>${esc(n)}</option>`).join('');
-    if(saved && done.includes(saved)) document.getElementById('t-prev').innerHTML += '<br>✅ 이미 검사를 마쳤어요 (1인 1회)';
+    if(saved && done.includes(saved)) document.getElementById('t-prev').innerHTML += QUIZ ? '<br>✅ 이미 퀴즈를 제출했어요 (1인 1회)' : '<br>✅ 이미 검사를 마쳤어요 (1인 1회)';
     btn.disabled = false;
   }catch(e){ sel.innerHTML = '<option value="">불러오지 못했어요 — 새로고침</option>'; }
 }
 function initTest(){
+  if(QUIZ){
+    const it = document.getElementById('t-intro');
+    it.firstElementChild.textContent = '📝 풋살 룰 퀴즈';
+    it.querySelector('ul').innerHTML = `<li>룰 퀴즈 <b>10문제</b> + 희망 포지션 + 동료 추천 · 약 2분</li>
+      <li>맞힌 개수로 카드팩이 정해져요. <b>10개 🌈 홀로그램 카드팩</b> · 7~9개 A팩 · 4~6개 B팩 · 1~3개 C팩 · <b>0개 🐣 완전 초짜 카드팩</b></li>
+      <li>카드에는 <b>A팩 (8)</b>처럼 팩과 맞힌 개수가 같이 찍혀요.</li>
+      <li>제출하면 바로 채점되고, 문제마다 <b>정답과 해설</b>을 볼 수 있어요. 기회는 <b>한 번</b>이에요.</li>
+      <li>결과는 <b>익명 카드</b>로만 주장에게 보여요.</li>`;
+    document.getElementById('t-start').textContent = '퀴즈 시작';
+    const sp = document.querySelector('#t-q .qnav .muted'); if(sp) sp.textContent = '정답은 하나예요';
+    const tb = document.querySelector('.tabs button[data-v="test"]'); if(tb) tb.innerHTML = '<span class="ic">📝</span>룰 퀴즈';
+    loadQuiz().then(q=>{ if(q && D && D.pool && (sheetId || gameOpen())) renderDraft(); });
+  }
   loadRoster(); resumeTest(); authBadge();
   const last = ls.get('ps_result');
   if(last){ try{ const r=JSON.parse(last); document.getElementById('t-prev').innerHTML= '지난 결과: <b style="color:var(--neon)">'+esc(TYPES[r.code][1])+'</b> · <a href="#" onclick="showResult(JSON.parse(ls.get(\'ps_result\')),true);return false;" style="color:var(--dim)">보기</a>'; }catch(e){} }
@@ -1265,11 +1370,23 @@ async function startTest(){
   if(!n){ toast('이름을 선택해 주세요'); return; }
   if(!(await ensureLogin(n))) return;
   ls.set('ps_name', n); authBadge();
-  qi = 0; answers = new Array(QS.length).fill(null); gk = null; shuffleOpts();
+  if(QUIZ && !(await loadQuiz())){ toast('문제를 불러오지 못했어요. 잠시 후 다시 눌러 주세요'); return; }
+  qi = 0; answers = new Array(QL().length).fill(null); gk = null; qpos = null; shuffleOpts();
   saveProg('q'); show('t-q'); renderQ();
 }
 function show(id){ ['t-intro','t-q','t-gk','t-res','t-vote'].forEach(x=>document.getElementById(x).style.display = x===id?'block':'none'); window.scrollTo(0,0); }
 function renderQ(){
+  if(QUIZ){
+    const L = QL(), q = L[qi];
+    document.getElementById('q-num').textContent = 'Q' + String(qi+1).padStart(2,'0') + ' / ' + L.length + (q.type==='OX' ? ' · O / X' : ' · ' + q.o.length + '지선다');
+    document.getElementById('q-prog').style.width = (qi/L.length*100) + '%';
+    document.getElementById('q-text').textContent = q.q;
+    const ord = (order[qi] && order[qi].length === q.o.length) ? order[qi] : q.o.map((_,i)=>i);
+    document.getElementById('q-opts').innerHTML = q.type === 'OX'
+      ? '<div class="oxrow">' + ['O','X'].map(v=>`<button class="opt ${answers[qi]===v?'sel':''}" onclick="answer('${v}',this)">${v}</button>`).join('') + '</div>'
+      : ord.map(i=>`<button class="opt ${answers[qi]===String(i+1)?'sel':''}" onclick="answer('${i+1}',this)">${esc(q.o[i])}</button>`).join('');
+    return;
+  }
   const q = QS[qi];
   document.getElementById('q-num').textContent = 'Q' + String(qi+1).padStart(2,'0') + ' / ' + QS.length;
   document.getElementById('q-prog').style.width = (qi/QS.length*100) + '%';
@@ -1280,7 +1397,7 @@ function renderQ(){
 }
 function answer(k, el){
   answers[qi] = k; el.classList.add('sel');
-  setTimeout(()=>{ if(qi < QS.length-1){ qi++; saveProg('q'); renderQ(); } else { saveProg('gk'); show('t-gk'); document.getElementById('q-prog').style.width='100%'; } }, 180);
+  setTimeout(()=>{ if(qi < QL().length-1){ qi++; saveProg('q'); renderQ(); } else { saveProg('gk'); if(QUIZ) renderPos(); show('t-gk'); document.getElementById('q-prog').style.width='100%'; } }, 180);
 }
 function prevQ(){ if(qi>0){ qi--; saveProg('q'); renderQ(); } else { saveProg(''); show('t-intro'); } }
 function setGK(v, el){ gk = v; document.querySelectorAll('.gkrow button').forEach(b=>b.classList.remove('sel')); el.classList.add('sel'); document.getElementById('gk-next').disabled=false; saveProg('gk'); }
@@ -1295,6 +1412,7 @@ function calc(){
   return { code: to4(code), scores:sc };
 }
 async function finishTest(){
+  if(QUIZ) return quizFinish();
   const r = calc(); r.gk = gk; r.name = ls.get('ps_name');
   ls.set('ps_result', JSON.stringify(r));
   saveProg('');
@@ -1328,6 +1446,16 @@ function starHTML(name, small){
   return `<div class="star ${small?'sm':''}"><div class="ava"><svg viewBox="0 0 40 40"><circle cx="20" cy="14" r="7.5"/><path d="M5 40c0-9.5 6.7-15 15-15s15 5.5 15 15z"/></svg><i>${fl}</i></div><div><span>${tr('플레이 스타일이 닮은 선수','Plays like')}</span><b>${esc(starN(name))}</b></div></div>`;
 }
 function showResult(r, fromPrev){
+  const z = qzOf(r.code);
+  if(z){
+    const pk = packOf(z.n), rv = (r.quiz && r.quiz.review) || [];
+    document.getElementById('res-card').innerHTML = `<div class="rcard ${packCls(r.code)}">
+      <div class="emo">${pk[0]}</div><div class="code c16">${pk[1]} (${z.n})</div><div class="w4"><span>희망 ${QPOS[z.pos][0]} ${QPOS[z.pos][1]}</span></div>
+      <div class="tdesc">룰 퀴즈 ${rv.length||10}문제 중 <b>${z.n}개</b> 정답 · ${pk[3]}</div><div id="res-peer" class="respeer">동료 추천 확인 중…</div></div>` +
+      (rv.length ? '<div class="sec" style="margin-top:16px">문제별 정답과 해설</div>' + rv.map((v,i)=>`<div class="qrev ${v.ok?'ok':'no'}"><div class="q">${v.ok?'⭕':'❌'} Q${i+1}. ${esc(v.q||'')}</div>${v.ok?'':`<div class="m">내 답 · ${esc(v.mine||'안 고름')}</div>`}<div class="a">정답 · ${esc(v.ans)}</div><div class="x">${esc(v.exp||'')}</div></div>`).join('') : '');
+    if(fromPrev) document.getElementById('res-msg').textContent = esc(r.name||'') + ' 님의 지난 결과';
+    show('t-res'); myPeer(r.name || ls.get('ps_name') || ''); return;
+  }
   const t = TYPES[r.code];
   document.getElementById('res-card').innerHTML = `<div class="rcard">
     <div class="emo">${t[0]}</div><div class="code c16">${t[1]}</div><div class="w4">${words4(r.code).map(w=>`<span>${w}</span>`).join('')}</div>
@@ -1376,15 +1504,15 @@ async function afterGK(){
 function renderVote(){
   const box = document.getElementById('t-vote'), k = PVK[pv.i], cur = pv.picks[k] || [], lastStep = pv.i === PVK.length-1;
   box.innerHTML = `<div class="qnum">동료 추천 ${pv.i+1} / ${PVK.length}</div><div class="prog"><i style="width:${(pv.i+1)/PVK.length*100}%"></i></div>
-    ${pv.i===0?'<div class="pvnote">마지막 단계! 유형마다 <b>어울리는 동료를 2명까지</b> 골라 주세요. 누가 누구를 뽑았는지는 <b>아무에게도 보이지 않아요.</b></div>':''}
+    ${pv.i===0?'<div class="pvnote">마지막 단계! 유형마다 <b>가장 어울리는 동료 1명</b>을 골라 주세요. 누가 누구를 뽑았는지는 <b>아무에게도 보이지 않아요.</b></div>':''}
     <div class="pvhead"><span>${PV[k][2]}</span><div><b>${PV[k][0]}</b><em>${PV[k][1]}</em></div></div>
-    <div class="muted" style="margin:10px 0 8px">2명까지 선택 · ${cur.length}/2</div>
+    <div class="muted" style="margin:10px 0 8px">1명만 선택 · 다른 이름을 누르면 바뀌어요</div>
     <div class="pvnames">${pv.roster.map(n=>`<button class="${cur.includes(n)?'on':''}" onclick="pvPick('${esc(n).replace(/'/g,"\\'")}')">${esc(n)}</button>`).join('')}</div>
     <button class="btn" style="margin-top:16px" onclick="pvNext()">${lastStep ? '결과 보기' : (cur.length ? '다음 →' : '잘 모르겠어요 · 건너뛰기')}</button>
     <div class="qnav"><button onclick="pvPrev()">← 이전</button><span class="muted">본인은 목록에 없어요</span></div>`;
 }
 function pvPick(n){ const k = PVK[pv.i], a = pv.picks[k] || (pv.picks[k] = []), i = a.indexOf(n);
-  if(i >= 0) a.splice(i,1); else if(a.length >= 2){ toast('2명까지만 고를 수 있어요'); return; } else a.push(n); saveProg('vote'); renderVote(); }
+  if(i >= 0) a.splice(i,1); else { a.length = 0; a.push(n); } saveProg('vote'); renderVote(); }
 function pvPrev(){ if(pv.i === 0){ saveProg('gk'); show('t-gk'); return; } pv.i--; saveProg('vote'); renderVote(); }
 function pvNext(){
   if(pv.i < PVK.length-1){ pv.i++; saveProg('vote'); renderVote(); window.scrollTo({top:0,behavior:'smooth'}); return; }
@@ -1420,6 +1548,9 @@ async function loadDraft(){
 }
 function teamSummary(mem){
   if(!mem.length) return '';
+  const zs = mem.map(m=>qzOf(m.code)).filter(Boolean);
+  if(zs.length){ const cnt = k => zs.filter(z=>z.pos===k).length;
+    return `퀴즈 평균 ${(zs.reduce((a,z)=>a+z.n,0)/zs.length).toFixed(1)}개<br>🎯${cnt('PV')} ⚡${cnt('AL')} 🛡️${cnt('FX')} 🧤${cnt('GK')} 🔗${cnt('AN')}`; }
   const c = {A:0,D:0,S:0,L:0,E:0,P:0,B:0,C:0,T:0,M:0,V:0,Q:0}; let g=0;
   mem.forEach(m=>{ raw6(m.code).split('').forEach(ch=>c[ch]++); if(m.gk) g++; });
   return `공${c.A}·수${c.D} / 해${c.S}·연${c.L}<br>활${c.E}·위${c.P} / 🧤${g}`;
@@ -1431,7 +1562,7 @@ function renderDraft(){
   if(isAdminPage) renderAdmin();
   if(!D || D.status === 'idle'){
     const roster = (D&&D.roster)||[], done = (D&&D.submitted)||[];
-    el.innerHTML = `<div class="card empty">🧪 성향 검사 제출 <b style="color:var(--neon);font-size:22px;">${D?D.count:0}</b>${roster.length?' / '+roster.length:''}명<br>운영자가 주장을 정하면 드래프트가 시작돼요.` +
+    el.innerHTML = `<div class="card empty">${QUIZ?'📝 룰 퀴즈 제출':'🧪 성향 검사 제출'} <b style="color:var(--neon);font-size:22px;">${D?D.count:0}</b>${roster.length?' / '+roster.length:''}명<br>운영자가 주장을 정하면 드래프트가 시작돼요.` +
       (roster.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;">' + roster.map(n=>`<span style="font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid ${done.includes(n)?'var(--neon)':'var(--line)'};color:${done.includes(n)?'var(--neon)':'var(--dim)'}">${done.includes(n)?'✅':'⬜'} ${esc(n)}</span>`).join('') + '</div>' : '') + '</div>';
     return;
   }
@@ -1466,15 +1597,15 @@ function renderDraft(){
   if(left) h += '<div class="filter">' + [['all',tr('전체','All')],['A',tr('공격형','Attack')],['D',tr('수비형','Defence')],['gk','🧤 '+tr('키퍼','GK')]].map(([k,t])=>`<button class="${filt===k?'on':''}" onclick="setFilt('${k}')">${t}</button>`).join('') + '</div>';
   else h += '<div class="muted" style="text-align:center;padding:10px 0">모든 카드가 팀에 들어갔어요</div>';
   let list = D.pool.filter(p=>p.pick===null).sort((a,b)=>a.no-b.no);
-  if(filt==='A'||filt==='D') list = list.filter(p=>raw6(p.code)[0]===filt);
+  if(filt==='A'||filt==='D') list = list.filter(p=>{ const z = qzOf(p.code); return z ? (z.pos==='AN' || (filt==='A' ? ['PV','AL'] : ['FX','GK']).includes(z.pos)) : raw6(p.code)[0]===filt; });
   if(filt==='gk') list = list.filter(p=>p.gk);
   h += '<div class="pool">' + list.map(p=>{
     const t = TYPES[p.code], taken = p.pick !== null; let dt;
-    return `<div class="pc ${taken?'taken':''}" id="pc-${p.id}" onclick="openSheet('${p.id}')"><div class="no">PLAYER #${String(p.no).padStart(2,'0')}</div><div class="em">${t[0]}</div>
+    return `<div class="pc ${packCls(p.code)} ${taken?'taken':''}" id="pc-${p.id}" onclick="openSheet('${p.id}')"><div class="no">PLAYER #${String(p.no).padStart(2,'0')}</div><div class="em">${t[0]}</div>
       <div class="cd c16">${lab16(p.code)}${(dt=diffTags(p))?`<span class="dup">${tr('같은 유형 '+dt.n+'명', dt.n+' same type')}</span>`:''}</div>${peerB(p.peer)}<div class="w4s">${words4(p.code).join(' · ')}</div>${t[3]?`<div class="st2">${FLAG[t[3]]||'⚽'} ${esc(starN(t[3]))} ${tr('스타일','style')}</div>`:''}<div class="ds">${t[2]}</div>${p.gk?`<span class="gkb">🧤 ${tr('키퍼 가능','Can play GK')}</span>`:''}
       ${dt?`<div class="diff">${dt.tags.length?dt.tags.map(x=>`<span>✦ ${x.txt}</span>`).join(''):'<span>✦ 같은 유형과 응답이 완전히 같아요</span>'}</div>`:''}
       ${miniBars(p.scores||{}, p.code)}${showName(p)?`<div class="real">👤 ${esc(p.name)}</div>`:''}
-      ${taken?`<div class="tag ${TEAM_CLS[p.pick]}">${TEAM_LBL[p.pick]}</div>`:(myTurn?`<button class="pickbtn" onclick="event.stopPropagation();pick('${p.id}',${p.no})">${tr('이 선수 픽','PICK this player')}</button>`:'')}${p.ans?'<div class="more">평소 습관 18가지 보기 ›</div>':''}</div>`;
+      ${taken?`<div class="tag ${TEAM_CLS[p.pick]}">${TEAM_LBL[p.pick]}</div>`:(myTurn?`<button class="pickbtn" onclick="event.stopPropagation();pick('${p.id}',${p.no})">${tr('이 선수 픽','PICK this player')}</button>`:'')}${p.ans?`<div class="more">${qzOf(p.code)?'문제별 정답 보기 ›':'평소 습관 18가지 보기 ›'}</div>`:''}</div>`;
   }).join('') + '</div>';
   const revealNow = wasRevealed === false && D.revealed;
   el.innerHTML = h;
@@ -1562,8 +1693,8 @@ function teamsHTML(done, turn){
     const mem = D.pool.filter(p=>p.pick===i).sort((a,b)=>a.pickNo-b.pickNo);
     const cards = mem.map((m,k)=>{
       const t = TYPES[m.code], isNew = !seenPicks.has(m.id), flip = showName(m) && (!flipAnim || flipDone.has(m.id));
-      return `<div class="tcard ${flip?'flip':''} ${isNew?'new':''}" data-id="${m.id}" data-k="${m.pickNo}" onclick="cardTap('${m.id}')"><div class="in">
-        <div class="f front"><span class="e">${t[0]}</span><span class="t"><b class="c16s">${lab16(m.code,1)}</b><span>${m.gk?'🧤':''}${peerIcons(m.peer)}#${String(m.no).padStart(2,'0')} ${esc(t[3] ? (EN && STAR_EN[t[3]] ? STAR_EN[t[3]].replace(/ \(.*\)$/,'') + ' type' : t[3].replace(/ \(.*\)$/,'')+'형') : t[1])}</span></span>${guessOn() && GUESS[m.id] ? `<span class="gl">${esc(GUESS[m.id])}</span>` : ''}</div>
+      return `<div class="tcard ${packCls(m.code)} ${flip?'flip':''} ${isNew?'new':''}" data-id="${m.id}" data-k="${m.pickNo}" onclick="cardTap('${m.id}')"><div class="in">
+        <div class="f front"><span class="e">${t[0]}</span><span class="t"><b class="c16s">${lab16(m.code,1)}</b><span>${m.gk?'🧤':''}${peerIcons(m.peer)}#${String(m.no).padStart(2,'0')} ${esc(qzOf(m.code) ? '희망 ' + QPOS[qzOf(m.code).pos][1] : t[3] ? (EN && STAR_EN[t[3]] ? STAR_EN[t[3]].replace(/ \(.*\)$/,'') + ' type' : t[3].replace(/ \(.*\)$/,'')+'형') : t[1])}</span></span>${guessOn() && GUESS[m.id] ? `<span class="gl">${esc(GUESS[m.id])}</span>` : ''}</div>
         <div class="f back"><span class="nm2">${esc(m.name||'')}</span><span class="cd2">${lab16(m.code,1)} · #${String(m.no).padStart(2,'0')}</span>${D.revealed && GUESS[m.id] ? `<span class="gr ${GUESS[m.id]===m.name?'ok':'no'}">${GUESS[m.id]===m.name?'✓':'✗ '+esc(GUESS[m.id])}</span>` : ''}</div></div></div>`;
     }).join('');
     const empty = Math.max(0, per - mem.length);
@@ -1588,9 +1719,10 @@ function openSheet(id, refresh){
   sheetId = id;
   const t = TYPES[p.code], taken = p.pick !== null, done = D.status==='done';
   const myTurn = me && !done && me.cap === D.turn;
-  let h = `<div class="grab"></div><div class="hd2"><div class="e">${t[0]}</div><div><div class="muted">PLAYER #${String(p.no).padStart(2,'0')}${p.gk?' · 🧤 '+tr('키퍼 가능','Can play GK'):''}</div><div class="c c16">${t[1]}</div><div class="n">${EN ? (POS_EN[c4(p.code)[0]]||['','',''])[2] : (POS[c4(p.code)[0]]||['','',''])[2]}</div></div></div><div class="w4" style="justify-content:flex-start;margin-top:8px">${words4(p.code).map(w=>`<span>${w}</span>`).join('')}</div>
+  let h = `<div class="grab"></div><div class="hd2"><div class="e">${t[0]}</div><div><div class="muted">PLAYER #${String(p.no).padStart(2,'0')}${p.gk?' · 🧤 '+tr('키퍼 가능','Can play GK'):''}</div><div class="c c16">${t[1]}</div><div class="n">${qzOf(p.code) ? '희망 포지션 · ' + QPOS[qzOf(p.code).pos][2] : EN ? (POS_EN[c4(p.code)[0]]||['','',''])[2] : (POS[c4(p.code)[0]]||['','',''])[2]}</div></div></div><div class="w4" style="justify-content:flex-start;margin-top:8px">${words4(p.code).map(w=>`<span>${w}</span>`).join('')}</div>
     ${peerB(p.peer)}${t[3]?starHTML(t[3],1):''}<div class="muted" style="margin-top:6px;font-size:13px;color:#475467">${t[2]}</div>${showName(p)?`<div class="real" style="margin-top:6px;color:var(--gold);font-weight:700">👤 ${esc(p.name)}</div>`:''}`;
-  if(p.ans && p.ans.length === QS.length){
+  if(qzOf(p.code)) h += quizMarks(p, 'hb');
+  else if(p.ans && p.ans.length === QS.length){
     h += `<div class="sec" style="margin-top:16px">${tr('평소 이렇게 플레이해요','How they usually play (Korean)')}</div>`;
     AXES.forEach(ax=>{
       const idx = QS.map((q,i)=>q.ax===ax.k?i:-1).filter(i=>i>=0);
@@ -1851,6 +1983,7 @@ function gameTap(id){
 }
 // 추측 화면에서도 그 카드 주인이 고른 답(평소 습관)을 볼 수 있게
 function gameAns(c){
+  if(qzOf(c.code)) return '<div class="ggd-ans">' + quizMarks(c, 'ga-r') + '</div>';
   if(!c.ans || c.ans.length !== QS.length) return '<div class="ggd-ans none">이 카드는 세부 응답 기록이 없어요.</div>';
   return '<div class="ggd-ans"><div class="ga-t">평소 이렇게 플레이해요</div>' + AXES.map(ax=>{
     const idx = QS.map((q,i)=>q.ax===ax.k?i:-1).filter(i=>i>=0);
@@ -1869,7 +2002,7 @@ function gameDetail(id){
       <div class="gg-w">${words4(c.code).map(w=>`<span>${w}</span>`).join('')}</div>
       <div class="gg-d">${t[2]}</div>
       <div class="gg-x">${c.gk?'<span>🧤 키퍼 가능</span>':''}${pp.pos.length?`<span>${pp.pos.map(k=>PV[k][2]).join('')} 동료 추천 · ${pp.pos.map(k=>PV[k][0]).join(' / ')}</span>`:''}${pp.cp?'<span>📣 캡틴</span>':''}${t[3]?`<span>${FLAG[t[3]]||'⚽'} ${esc(t[3])}형</span>`:''}</div>
-      <div class="gg-me">${GUESS[c.id] ? `내 추측 <b>${esc(GUESS[c.id])}</b>` : '이 카드의 주인은?'}</div>${c.ans && c.ans.length===QS.length ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 고른 답 18가지</div>' : ''}</div>
+      <div class="gg-me">${GUESS[c.id] ? `내 추측 <b>${esc(GUESS[c.id])}</b>` : '이 카드의 주인은?'}</div>${qzOf(c.code) ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 맞힌 문제와 틀린 문제</div>' : c.ans && c.ans.length===QS.length ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 고른 답 18가지</div>' : ''}</div>
     ${gameAns(c)}
     <div class="ggd-foot"><div class="ggd-names">${D.nameList.map(n=>`<button class="${GUESS[c.id]===n?'on':''} ${used[n]&&used[n]!==c.id?'used':''}" onclick="gameSet('${c.id}','${esc(n).replace(/'/g,"\\'")}')">${esc(n)}</button>`).join('')}</div>
     <div class="ggd-btns">${GUESS[c.id]?`<button onclick="gameSet('${c.id}','')">추측 지우기</button>`:''}<button class="cl" onclick="document.getElementById('ggd').classList.remove('on')">닫기</button></div></div></div>`;
@@ -2302,7 +2435,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-12-12b';
+const PAGE_VER = '2026-12-15a';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
