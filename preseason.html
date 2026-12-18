@@ -1175,7 +1175,7 @@ function raw6(code){ code = String(code||''); return (code.length===4 && R4[code
  *  포지션: 첫 글자 F→피보 · M→아라 · A→픽소 · H→유니버설
  *  스타일: 나머지 세 글자(움직임·판단·무기) 조합 → 돌파형 / 투지형 / 조율형 / 살림꾼형 (각 4조합씩) */
 /* ═══ 영문 병기 모드 (외국인 주장용): 주소에 ?en 을 붙이면 그 폰에서 켜지고, ?ko 로 끔 ═══ */
-const EN = (()=>{ const q = new URLSearchParams(location.search); if(q.has('en')) ls.set('ps_en','1'); if(q.has('ko')) ls.set('ps_en',''); return ls.get('ps_en') === '1'; })();
+const EN = false; try{ ls.set('ps_en',''); }catch(e){}   // 영문 모드 제거 (?en 을 붙여도 켜지지 않음)
 const tr = (ko, en)=> EN ? en : ko;
 const POS_EN = { F:['PIV','Pivot','Target man up front: receives and finishes'], M:['ALA','Ala','Winger: links attack and defence on the flank'], A:['FIX','Fixo','Last man: defends and builds from the back'], H:['UNI','Universal','Can play any position'] };
 const STY_EN = { D:['Drib','Dribbler','Beats players with skill and boldness'], T:['Fight','Fighter','Runs a lot and wins duels'], C:['Lead','Conductor','Leads with voice and decisions'], S:['Hold','Anchor','Holds position and quietly supports'] };
@@ -2435,7 +2435,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-12-18a';
+const PAGE_VER = '2026-12-18b';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
