@@ -932,6 +932,13 @@ body.hasdock #v-draft{padding-bottom:84px;}
 .pc.rook,.rcard.rook{border-style:dashed!important;background:#f3f4f6!important;} .pc.rook .cd,.rcard.rook .code{color:#98a2b3!important;}
 .pc.pa .cd,.rcard.pa .code{color:#b8860b;} .pc.pb .cd,.rcard.pb .code{color:#667085;} .pc.pc3 .cd,.rcard.pc3 .code{color:#a0522d;}
 .rcard.qz .code{letter-spacing:2px;font-size:28px;}
+.rcard.bc .code{letter-spacing:0;font-size:26px;} .bceye{font-size:12px;letter-spacing:3px;opacity:.7;margin-bottom:4px;}
+.bctipbox{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.45);font-size:14px;line-height:1.55;text-align:left;} .bctipbox b{display:block;font-size:11.5px;letter-spacing:.5px;color:#16a34a;margin-bottom:4px;}
+.bctip{display:inline-block;margin-top:6px;font-size:.92em;opacity:.85;}
+.bcr{padding:9px 0;border-bottom:1px solid rgba(128,128,128,.22);text-align:left;} .bcr .q{font-size:12px;opacity:.65;} .bcr .a{font-size:14px;font-weight:700;margin-top:2px;}
+.bcdist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;} .bcdist span{font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);} .bcdist b{color:var(--neon);margin-left:3px;}
+.bcq{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;} .bcq .q{font-size:12.5px;color:var(--dim);margin-bottom:6px;}
+.bcq .r{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0;} .bcq .r b{font-variant-numeric:tabular-nums;} .bcq .r.top{color:var(--neon);font-weight:700;}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1206,8 +1213,8 @@ const T16 = {
   UC:['🧠','자리를 바꿔 가며 경기 전체를 설계한다.','지단'],                   US:['🔗','시키는 자리 어디서든 제 몫을 한다.','이영표'],
 };
 /* ═══ 이번 주 모드 ═══  'quiz' = 룰 퀴즈 10문제 + 희망 포지션 / 'type' = 성향 검사 18문항 (한 줄만 바꾸면 돌아감) */
-const WEEK_MODE = 'quiz';
-const QUIZ = WEEK_MODE === 'quiz';
+const WEEK_MODE = 'buca';   // 'buca' = 내 풋살 부캐는? / 'quiz' = 룰 퀴즈 / 'type' = 성향 검사
+const QUIZ = WEEK_MODE === 'quiz', BUCA = WEEK_MODE === 'buca', ALT = QUIZ || BUCA;   // ALT: 마지막에 희망 포지션을 고르는 주차
 const QPOS = { PV:['🎯','피보','맨 앞에서 받아 주고 마무리하는 자리'], AL:['⚡','아라','측면에서 공수를 오가는 자리'], FX:['🛡️','픽소','맨 뒤에서 막고 풀어 주는 자리'], GK:['🧤','골레이로','골문을 지키는 자리'], AN:['🔗','어디든','팀이 필요한 자리 어디든'] };
 const QPK = Object.keys(QPOS);
 // 퀴즈 주차 카드 코드: QZ + 맞힌 개수(2자리) + 희망 포지션  예) QZ08PV
@@ -1220,19 +1227,72 @@ function packOf(n){
        : n >= 1  ? ['🥉','C팩','pc3','룰 공부가 필요한 선수']
        :           ['🐣','완전 초짜 카드팩','rook','하나도 못 맞힌 완전 초짜'];
 }
-function packCls(code){ const z = qzOf(code); return z ? 'qz ' + packOf(z.n)[2] : ''; }
+function packCls(code){ const z = qzOf(code); return z ? 'qz ' + packOf(z.n)[2] : bcOf(code) ? 'bc' : ''; }
+/* ═══ 내 풋살 부캐는? (정답·점수·등급 없음) ═══  카드 코드: BC + 부캐 2글자 + 희망 포지션  예) BCHYPV */
+// BC[id] → [아이콘, 이름, 짧은 이름, 한 줄 소개, 이 부캐가 풋살에서 더 무서워지는 법]
+const BC = {
+  HY:['🐺','골 냄새 하이에나','하이에나','공이 어디 있든 골대 앞에 가 있다. 주워 먹는 것도 실력이다.','반대쪽 골대 앞에 서 있으면 주워 먹을 공이 두 배가 돼요.'],
+  DR:['🕺','낭만 드리블러','드리블러','한 명은 제쳐야 직성이 풀린다. 보는 사람이 있으면 두 명.','발바닥으로 공을 끌면 좁은 데서 훨씬 덜 뺏겨요.'],
+  BT:['🔋','무한 배터리','배터리','끝날 때까지 같은 속도로 뛴다. 지치는 건 상대의 몫.','패스하고 바로 뛰면 그 체력이 전부 찬스가 돼요.'],
+  WL:['🧱','통곡의 벽','벽','뚫리는 걸 못 참는다. 무실점이 곧 골이다.','안쪽 길만 막고 서 있어도 상대는 갈 데가 없어요.'],
+  CO:['🎙️','입으로 뛰는 감독님','감독님','발보다 입이 먼저 나간다. 덕분에 팀이 굴러간다.','"뒤에 사람!" 한마디가 풋살에선 어시스트만큼 값져요.'],
+  PS:['🕊️','평화주의 패서','패서','좋은 패스 하나면 하루가 행복하다.','주고 나서 대각선으로 빠지면 공이 다시 돌아와요.'],
+  SH:['🚀','캐논 슈터','슈터','보이면 쏜다. 안 보여도 일단 쏜다.','가까운 데서는 발끝으로 톡 차면 키퍼가 반응을 못 해요.'],
+  IC:['🧊','강심장 승부사','승부사','남들 다리가 떨릴 때 혼자 심박수가 내려간다.','마지막 순간엔 키퍼 움직임을 보고 반대쪽으로 굴리면 충분해요.'],
+};
+// 문항: 보기마다 [문구, {부캐:점수}]
+const BQ = [
+  { q:'동점, 종료 30초. 공이 내 발에 왔다.', o:[['내가 끝낸다. 바로 슛!',{IC:2,SH:1}],['더 좋은 자리에 있는 동료에게 준다',{PS:2}],['일단 한 명 제치고 생각한다',{DR:2}]] },
+  { q:'경기 시작 10분 전, 나는?', o:[['몸 풀다가 벌써 땀범벅이다',{BT:2}],['오늘 작전을 설명하고 있다',{CO:2}],['골대에 슛부터 때려 본다',{SH:2}]] },
+  { q:'우리 팀이 공격할 때 나는 주로 어디에 있나?', o:[['골대 바로 앞',{HY:2}],['공 가진 동료 가까이',{PS:1,BT:1}],['맨 뒤에서 뒷문을 지킨다',{WL:2}]] },
+  { q:'상대 에이스가 내 쪽으로 몰고 온다.', o:[['오늘 넌 못 지나간다',{WL:2}],['동료를 불러서 같이 막는다',{CO:2}],['뺏어서 바로 역습 갈 생각뿐',{BT:1,HY:1}]] },
+  { q:'둘 중 하나만 고른다면?', o:[['내가 3골 넣고 팀은 패배',{HY:2}],['나는 0골, 팀은 우승',{PS:1,WL:1}]] },
+  { q:'둘 중 더 짜릿한 쪽은?', o:[['드리블 돌파 5번 성공',{DR:2}],['어시스트 3개',{PS:2}]] },
+  { q:'오늘 내 슛이 5번 연속 빗나갔다.', o:[['6번째도 쏜다',{SH:2}],['패스 위주로 바꾼다',{PS:1,CO:1}],['수비로 만회한다',{WL:1,BT:1}]] },
+  { q:'둘 중 하나를 가질 수 있다면?', o:[['체력 무한, 발재간은 평범',{BT:2}],['기술 최상, 10분 뛰면 방전',{DR:2}]] },
+  { q:'동료가 쉬운 찬스를 놓쳤다. 그 순간 나는?', o:[['"괜찮아, 다음!" 제일 먼저 외친다',{CO:2}],['이미 흘러나온 공을 노리고 있었다',{HY:2}],['다음엔 내가 해결한다고 다짐한다',{IC:2}]] },
+  { q:'경기가 끝나고 가장 뿌듯한 순간은?', o:[['마지막에 넣은 결정적인 한 골',{IC:2}],['멀리서 꽂힌 시원한 슛',{SH:2}],['한 골도 안 먹고 버틴 것',{WL:2}],['다 같이 웃으면서 끝난 것',{CO:1,PS:1}]] },
+];
+function bcOf(code){ const m = /^BC([A-Z]{2})(PV|AL|FX|GK|AN)$/.exec(String(code||'')); return m && BC[m[1]] ? { id:m[1], pos:m[2] } : null; }
+function posOf(code){ const z = qzOf(code) || bcOf(code); return z ? z.pos : ''; }   // 희망 포지션이 들어 있는 주차의 카드
+// 고른 답 → 부캐. 동점이면 더 뒤 문항에서 고른 쪽 (같은 답이면 항상 같은 결과)
+function bucaCalc(){
+  const sc = {}; Object.keys(BC).forEach(k=>sc[k]=0); const tie = {};
+  BQ.forEach((q,i)=>{ const o = q.o['abcde'.indexOf(answers[i])]; if(!o) return; Object.keys(o[1]).forEach(k=>{ sc[k] += o[1][k]; tie[k] = i; }); });
+  const id = Object.keys(BC).sort((a,b)=> sc[b]-sc[a] || (tie[b]||0)-(tie[a]||0))[0];
+  return { id, scores:sc };
+}
+// 카드 상세: 이 선수가 문항마다 고른 답
+function bucaAns(p){
+  const a = String(p.ans||''); if(a.length !== BQ.length) return '<div class="muted" style="margin-top:14px">고른 답 기록이 없어요.</div>';
+  return '<div class="sec ga-t" style="margin-top:16px">이 선수가 고른 답</div>' + BQ.map((q,i)=>{ const o = q.o['abcde'.indexOf(a[i])];
+    return `<div class="bcr"><div class="q">Q${i+1}. ${esc(q.q)}</div><div class="a">${o ? esc(o[0]) : '안 고름'}</div></div>`; }).join('');
+}
+// 공개 뒤: 이번 주 부캐 분포 + 문항별 몇 대 몇 (주장은 카드로 들어가지 않아 빠짐)
+function bucaStats(){
+  const cs = (D && D.pool || []).filter(p=>bcOf(p.code)); if(!cs.length) return '';
+  const cnt = {}; cs.forEach(p=>{ const k = bcOf(p.code).id; cnt[k] = (cnt[k]||0)+1; });
+  let h = '<div class="sec">이번 주 우리 팀 부캐 분포</div><div class="bcdist">' + Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).map(k=>`<span>${BC[k][0]} ${BC[k][1]} <b>${cnt[k]}</b></span>`).join('') + '</div>';
+  const withAns = cs.filter(p=>String(p.ans||'').length === BQ.length);
+  if(withAns.length) h += '<div class="sec">문항별 몇 대 몇</div>' + BQ.map((q,i)=>{
+    const n = q.o.map((_,j)=>withAns.filter(p=>p.ans[i]==='abcde'[j]).length), mx = Math.max.apply(null,n);
+    return `<div class="bcq"><div class="q">Q${i+1}. ${esc(q.q)}</div>` + q.o.map((o,j)=>`<div class="r ${n[j]===mx&&mx?'top':''}"><span>${esc(o[0])}</span><b>${n[j]}</b></div>`).join('') + '</div>'; }).join('');
+  return h;
+}
 function c4(code){ code = String(code||''); try{ const r = raw6(code); return r.length===6 ? to4(r) : code; }catch(e){ return code; } }
 function key16(code){ const c = c4(code); return (POS[c[0]] && STYK[c.slice(1)]) ? POS[c[0]][0] + STYK[c.slice(1)] : ''; }
-function lab16(code, short){ const z = qzOf(code); if(z){ const pk = packOf(z.n); return short ? pk[1].replace(' 카드팩','') + '(' + z.n + ')' : pk[1] + ' (' + z.n + ')'; }
+function lab16(code, short){ const b = bcOf(code); if(b) return BC[b.id][short ? 2 : 1];
+  const z = qzOf(code); if(z){ const pk = packOf(z.n); return short ? pk[1].replace(' 카드팩','') + '(' + z.n + ')' : pk[1] + ' (' + z.n + ')'; }
   const c = c4(code), k = key16(code); if(!k) return code;
   if(EN) return short ? POS_EN[c[0]][0] + '·' + STY_EN[k[1]][0] : POS_EN[c[0]][1] + ' · ' + STY_EN[k[1]][1] + ' (' + POS[c[0]][1] + ' · ' + STY[k[1]][0] + ')';
   return short ? POS[c[0]][1].slice(0,2) + '·' + STY[k[1]][0].replace('형','').slice(0,2) : POS[c[0]][1] + ' · ' + STY[k[1]][0]; }
 ['케인','베컴','루니'].forEach(n=>{ FLAG[n] = FLAG['제라드']; });
 const TEND = { E:'활동량', P:'위치', B:'과감', C:'침착', T:'기술', M:'피지컬', V:'지휘', Q:'묵묵' };
-function words4(code){ const z = qzOf(code); if(z) return ['희망 ' + QPOS[z.pos][0] + ' ' + QPOS[z.pos][1]];
+function words4(code){ const z = qzOf(code) || bcOf(code); if(z) return ['희망 ' + QPOS[z.pos][0] + ' ' + QPOS[z.pos][1]];
   const r = raw6(c4(code)); return r.length===6 ? [r[2],r[3],r[4],r[5]].map(x=>EN ? TEND_EN[x] : TEND[x]) : []; }   // 세부 성향 4가지
 // TYPES[code] → [아이콘, 유형 이름, 설명, 닮은 선수]
 function typeOf(code){
+  const b = bcOf(code); if(b) return [BC[b.id][0], BC[b.id][1], BC[b.id][3] + '<br><span class="bctip">⚡ ' + BC[b.id][4] + '</span>', ''];
   const z = qzOf(code); if(z){ const pk = packOf(z.n); return [pk[0], lab16(code), '룰 퀴즈 10문제 중 <b>' + z.n + '개</b> 정답 · ' + pk[3], '']; }
   const k = key16(code); if(!k) return ['❔','알 수 없음','',''];
   return [T16[k][0], lab16(code), EN ? T16_EN[k] + '<br><span style="opacity:.65">' + T16[k][1] + '</span>' : T16[k][1], T16[k][2]];
@@ -1247,7 +1307,7 @@ async function loadQuiz(){
   try{ const d = await api({ action:'psQuiz' }); if(d && d.ok && Array.isArray(d.qs) && d.qs.length) QZQ = d.qs; }catch(e){}
   return QZQ;
 }
-const QL = () => QUIZ ? (QZQ || []) : QS;   // 지금 모드의 문항 목록
+const QL = () => QUIZ ? (QZQ || []) : BUCA ? BQ : QS;   // 지금 모드의 문항 목록
 // 카드 상세: 문제별로 맞혔는지(정답 자체는 보여주지 않음)
 function quizMarks(p, cls){
   const z = qzOf(p.code), m = String(p.ans||'').split('').filter(c=>c==='o'||c==='x');
@@ -1299,17 +1359,17 @@ let qi = 0, answers = [], order = [], gk = null, stage = '';
 // 검사 진행 상황을 폰에 저장 — 다른 탭·운영자 화면에 다녀오거나 새로고침돼도 하던 곳에서 이어감 (6시간 유효)
 function saveProg(st){ if(st !== undefined) stage = st;
   if(!stage){ ls.set('ps_prog',''); return; }
-  ls.set('ps_prog', JSON.stringify({ v: QUIZ ? 3 : 2, stage, qi, answers, order, gk, qpos, pv:{ i:pv.i, picks:pv.picks }, name: ls.get('ps_name')||'', t: Date.now() })); }
+  ls.set('ps_prog', JSON.stringify({ v: QUIZ ? 3 : BUCA ? 4 : 2, stage, qi, answers, order, gk, qpos, pv:{ i:pv.i, picks:pv.picks }, name: ls.get('ps_name')||'', t: Date.now() })); }
 async function resumeTest(){
   let p; try{ p = JSON.parse(ls.get('ps_prog')||'null'); }catch(e){ p = null; }
-  if(!p || p.v !== (QUIZ ? 3 : 2) || !p.stage || !p.name || Date.now() - p.t > 6*3600*1000 || !Array.isArray(p.answers)) return false;
+  if(!p || p.v !== (QUIZ ? 3 : BUCA ? 4 : 2) || !p.stage || !p.name || Date.now() - p.t > 6*3600*1000 || !Array.isArray(p.answers)) return false;
   if(QUIZ && !(await loadQuiz())) return false;
   const L = QL(); if(p.answers.length !== L.length) return false;
   qi = Math.min(p.qi||0, L.length-1); answers = p.answers; order = Array.isArray(p.order) && p.order.length===L.length && p.order.every(Array.isArray) ? p.order : L.map(q=>q.o.map((_,i)=>i)); gk = p.gk; qpos = p.qpos || null; stage = p.stage;
   if(stage === 'q'){ show('t-q'); renderQ(); }
-  else if(stage === 'gk' && QUIZ){ renderPos(); show('t-gk'); }
+  else if(stage === 'gk' && ALT){ renderPos(); show('t-gk'); }
   else if(stage === 'gk'){ show('t-gk'); document.querySelectorAll('.gkrow button').forEach((b,i)=>b.classList.toggle('sel', gk !== null && (i===0) === (gk===true))); document.getElementById('gk-next').disabled = gk === null; }
-  else if(stage === 'vote'){ if(QUIZ) renderPos(); pv = { i: Math.min((p.pv&&p.pv.i)||0, PVK.length-1), picks:(p.pv&&p.pv.picks)||{}, roster:[], me:p.name }; show('t-vote');
+  else if(stage === 'vote'){ if(ALT) renderPos(); pv = { i: Math.min((p.pv&&p.pv.i)||0, PVK.length-1), picks:(p.pv&&p.pv.picks)||{}, roster:[], me:p.name }; show('t-vote');
     document.getElementById('t-vote').innerHTML = '<div class="empty">하던 곳을 불러오는 중…</div>'; await refreshVoteRoster(); }
   else return false;
   toast('하던 곳에서 이어서 해요');
@@ -1361,6 +1421,17 @@ function initTest(){
     const tb = document.querySelector('.tabs button[data-v="test"]'); if(tb) tb.innerHTML = '<span class="ic">📝</span>룰 퀴즈';
     loadQuiz().then(q=>{ if(q && D && D.pool && (sheetId || gameOpen())) renderDraft(); });
   }
+  if(BUCA){
+    const it = document.getElementById('t-intro');
+    it.firstElementChild.textContent = '🎭 내 풋살 부캐는?';
+    it.querySelector('ul').innerHTML = `<li>가벼운 질문 <b>10개</b> + 희망 포지션 + 동료 추천 · 약 2분</li>
+      <li><b>정답도 점수도 없어요.</b> 평소 하던 대로, 끌리는 쪽을 고르면 돼요.</li>
+      <li>고른 답에 따라 <b>내 풋살 부캐</b>가 나오고, 그 부캐가 풋살에서 더 무서워지는 팁 한 줄이 붙어요.</li>
+      <li>결과는 <b>익명 카드</b>로만 주장에게 보여요. 기회는 <b>한 번</b>이에요.</li>`;
+    document.getElementById('t-start').textContent = '부캐 찾기 시작';
+    const sp = document.querySelector('#t-q .qnav .muted'); if(sp) sp.textContent = '정답은 없어요';
+    const tb = document.querySelector('.tabs button[data-v="test"]'); if(tb) tb.innerHTML = '<span class="ic">🎭</span>부캐 테스트';
+  }
   loadRoster(); resumeTest(); authBadge();
   const last = ls.get('ps_result');
   if(last){ try{ const r=JSON.parse(last); document.getElementById('t-prev').innerHTML= '지난 결과: <b style="color:var(--neon)">'+esc(TYPES[r.code][1])+'</b> · <a href="#" onclick="showResult(JSON.parse(ls.get(\'ps_result\')),true);return false;" style="color:var(--dim)">보기</a>'; }catch(e){} }
@@ -1387,9 +1458,9 @@ function renderQ(){
       : ord.map(i=>`<button class="opt ${answers[qi]===String(i+1)?'sel':''}" onclick="answer('${i+1}',this)">${esc(q.o[i])}</button>`).join('');
     return;
   }
-  const q = QS[qi];
-  document.getElementById('q-num').textContent = 'Q' + String(qi+1).padStart(2,'0') + ' / ' + QS.length;
-  document.getElementById('q-prog').style.width = (qi/QS.length*100) + '%';
+  const q = QL()[qi];
+  document.getElementById('q-num').textContent = 'Q' + String(qi+1).padStart(2,'0') + ' / ' + QL().length;
+  document.getElementById('q-prog').style.width = (qi/QL().length*100) + '%';
   document.getElementById('q-text').textContent = q.q;
   const ord = (order[qi] && order[qi].length === q.o.length) ? order[qi] : q.o.map((_,i)=>i);
   document.getElementById('q-opts').innerHTML = ord.map(i=>{ const k = 'abcde'[i];
@@ -1397,7 +1468,7 @@ function renderQ(){
 }
 function answer(k, el){
   answers[qi] = k; el.classList.add('sel');
-  setTimeout(()=>{ if(qi < QL().length-1){ qi++; saveProg('q'); renderQ(); } else { saveProg('gk'); if(QUIZ) renderPos(); show('t-gk'); document.getElementById('q-prog').style.width='100%'; } }, 180);
+  setTimeout(()=>{ if(qi < QL().length-1){ qi++; saveProg('q'); renderQ(); } else { saveProg('gk'); if(ALT) renderPos(); show('t-gk'); document.getElementById('q-prog').style.width='100%'; } }, 180);
 }
 function prevQ(){ if(qi>0){ qi--; saveProg('q'); renderQ(); } else { saveProg(''); show('t-intro'); } }
 function setGK(v, el){ gk = v; document.querySelectorAll('.gkrow button').forEach(b=>b.classList.remove('sel')); el.classList.add('sel'); document.getElementById('gk-next').disabled=false; saveProg('gk'); }
@@ -1413,7 +1484,11 @@ function calc(){
 }
 async function finishTest(){
   if(QUIZ) return quizFinish();
-  const r = calc(); r.gk = gk; r.name = ls.get('ps_name');
+  let r;
+  if(BUCA){ if(!qpos){ saveProg('gk'); renderPos(); show('t-gk'); return; }
+    const b = bucaCalc(); gk = qpos === 'GK'; r = { code:'BC' + b.id + qpos, scores:b.scores }; }
+  else r = calc();
+  r.gk = gk; r.name = ls.get('ps_name');
   ls.set('ps_result', JSON.stringify(r));
   saveProg('');
   showResult(r, false);
@@ -1453,6 +1528,14 @@ function showResult(r, fromPrev){
       <div class="emo">${pk[0]}</div><div class="code c16">${pk[1]} (${z.n})</div><div class="w4"><span>희망 ${QPOS[z.pos][0]} ${QPOS[z.pos][1]}</span></div>
       <div class="tdesc">룰 퀴즈 ${rv.length||10}문제 중 <b>${z.n}개</b> 정답 · ${pk[3]}</div><div id="res-peer" class="respeer">동료 추천 확인 중…</div></div>` +
       (rv.length ? '<div class="sec" style="margin-top:16px">문제별 정답과 해설</div>' + rv.map((v,i)=>`<div class="qrev ${v.ok?'ok':'no'}"><div class="q">${v.ok?'⭕':'❌'} Q${i+1}. ${esc(v.q||'')}</div>${v.ok?'':`<div class="m">내 답 · ${esc(v.mine||'안 고름')}</div>`}<div class="a">정답 · ${esc(v.ans)}</div><div class="x">${esc(v.exp||'')}</div></div>`).join('') : '');
+    if(fromPrev) document.getElementById('res-msg').textContent = esc(r.name||'') + ' 님의 지난 결과';
+    show('t-res'); myPeer(r.name || ls.get('ps_name') || ''); return;
+  }
+  const bz = bcOf(r.code);
+  if(bz){ const B = BC[bz.id];
+    document.getElementById('res-card').innerHTML = `<div class="rcard bc"><div class="bceye">내 풋살 부캐는</div>
+      <div class="emo">${B[0]}</div><div class="code c16">${B[1]}</div><div class="w4"><span>희망 ${QPOS[bz.pos][0]} ${QPOS[bz.pos][1]}</span></div>
+      <div class="tdesc">${B[3]}</div><div class="bctipbox"><b>이 부캐가 풋살에서 더 무서워지는 법</b>${B[4]}</div><div id="res-peer" class="respeer">동료 추천 확인 중…</div></div>`;
     if(fromPrev) document.getElementById('res-msg').textContent = esc(r.name||'') + ' 님의 지난 결과';
     show('t-res'); myPeer(r.name || ls.get('ps_name') || ''); return;
   }
@@ -1548,6 +1631,9 @@ async function loadDraft(){
 }
 function teamSummary(mem){
   if(!mem.length) return '';
+  const bs = mem.map(m=>bcOf(m.code)).filter(Boolean);
+  if(bs.length){ const cnt = k => bs.filter(z=>z.pos===k).length;
+    return `${bs.map(b=>BC[b.id][0]).join('')}<br>🎯${cnt('PV')} ⚡${cnt('AL')} 🛡️${cnt('FX')} 🧤${cnt('GK')} 🔗${cnt('AN')}`; }
   const zs = mem.map(m=>qzOf(m.code)).filter(Boolean);
   if(zs.length){ const cnt = k => zs.filter(z=>z.pos===k).length;
     return `퀴즈 평균 ${(zs.reduce((a,z)=>a+z.n,0)/zs.length).toFixed(1)}개<br>🎯${cnt('PV')} ⚡${cnt('AL')} 🛡️${cnt('FX')} 🧤${cnt('GK')} 🔗${cnt('AN')}`; }
@@ -1562,7 +1648,7 @@ function renderDraft(){
   if(isAdminPage) renderAdmin();
   if(!D || D.status === 'idle'){
     const roster = (D&&D.roster)||[], done = (D&&D.submitted)||[];
-    el.innerHTML = `<div class="card empty">${QUIZ?'📝 룰 퀴즈 제출':'🧪 성향 검사 제출'} <b style="color:var(--neon);font-size:22px;">${D?D.count:0}</b>${roster.length?' / '+roster.length:''}명<br>운영자가 주장을 정하면 드래프트가 시작돼요.` +
+    el.innerHTML = `<div class="card empty">${BUCA?'🎭 부캐 테스트 제출':QUIZ?'📝 룰 퀴즈 제출':'🧪 성향 검사 제출'} <b style="color:var(--neon);font-size:22px;">${D?D.count:0}</b>${roster.length?' / '+roster.length:''}명<br>운영자가 주장을 정하면 드래프트가 시작돼요.` +
       (roster.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;">' + roster.map(n=>`<span style="font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid ${done.includes(n)?'var(--neon)':'var(--line)'};color:${done.includes(n)?'var(--neon)':'var(--dim)'}">${done.includes(n)?'✅':'⬜'} ${esc(n)}</span>`).join('') + '</div>' : '') + '</div>';
     return;
   }
@@ -1585,6 +1671,7 @@ function renderDraft(){
   h += guessHTML();
   // 팀 (뽑힌 카드가 들어옴)
   h += teamsHTML(done, turn);
+  if(D.revealed) h += bucaStats();
   // 주장 로그인
   if(!done){
     if(me) h += `<div class="capon"><span>🎖 ${esc(D.captains[me.cap])} 주장으로 접속 중</span><button onclick="capLogout()">나가기</button></div>`;
@@ -1597,7 +1684,7 @@ function renderDraft(){
   if(left) h += '<div class="filter">' + [['all',tr('전체','All')],['A',tr('공격형','Attack')],['D',tr('수비형','Defence')],['gk','🧤 '+tr('키퍼','GK')]].map(([k,t])=>`<button class="${filt===k?'on':''}" onclick="setFilt('${k}')">${t}</button>`).join('') + '</div>';
   else h += '<div class="muted" style="text-align:center;padding:10px 0">모든 카드가 팀에 들어갔어요</div>';
   let list = D.pool.filter(p=>p.pick===null).sort((a,b)=>a.no-b.no);
-  if(filt==='A'||filt==='D') list = list.filter(p=>{ const z = qzOf(p.code); return z ? (z.pos==='AN' || (filt==='A' ? ['PV','AL'] : ['FX','GK']).includes(z.pos)) : raw6(p.code)[0]===filt; });
+  if(filt==='A'||filt==='D') list = list.filter(p=>{ const z = posOf(p.code); return z ? (z==='AN' || (filt==='A' ? ['PV','AL'] : ['FX','GK']).includes(z)) : raw6(p.code)[0]===filt; });
   if(filt==='gk') list = list.filter(p=>p.gk);
   h += '<div class="pool">' + list.map(p=>{
     const t = TYPES[p.code], taken = p.pick !== null; let dt;
@@ -1605,7 +1692,7 @@ function renderDraft(){
       <div class="cd c16">${lab16(p.code)}${(dt=diffTags(p))?`<span class="dup">${tr('같은 유형 '+dt.n+'명', dt.n+' same type')}</span>`:''}</div>${peerB(p.peer)}<div class="w4s">${words4(p.code).join(' · ')}</div>${t[3]?`<div class="st2">${FLAG[t[3]]||'⚽'} ${esc(starN(t[3]))} ${tr('스타일','style')}</div>`:''}<div class="ds">${t[2]}</div>${p.gk?`<span class="gkb">🧤 ${tr('키퍼 가능','Can play GK')}</span>`:''}
       ${dt?`<div class="diff">${dt.tags.length?dt.tags.map(x=>`<span>✦ ${x.txt}</span>`).join(''):'<span>✦ 같은 유형과 응답이 완전히 같아요</span>'}</div>`:''}
       ${miniBars(p.scores||{}, p.code)}${showName(p)?`<div class="real">👤 ${esc(p.name)}</div>`:''}
-      ${taken?`<div class="tag ${TEAM_CLS[p.pick]}">${TEAM_LBL[p.pick]}</div>`:(myTurn?`<button class="pickbtn" onclick="event.stopPropagation();pick('${p.id}',${p.no})">${tr('이 선수 픽','PICK this player')}</button>`:'')}${p.ans?`<div class="more">${qzOf(p.code)?'문제별 정답 보기 ›':'평소 습관 18가지 보기 ›'}</div>`:''}</div>`;
+      ${taken?`<div class="tag ${TEAM_CLS[p.pick]}">${TEAM_LBL[p.pick]}</div>`:(myTurn?`<button class="pickbtn" onclick="event.stopPropagation();pick('${p.id}',${p.no})">${tr('이 선수 픽','PICK this player')}</button>`:'')}${p.ans?`<div class="more">${bcOf(p.code)?'고른 답 10가지 보기 ›':qzOf(p.code)?'문제별 정답 보기 ›':'평소 습관 18가지 보기 ›'}</div>`:''}</div>`;
   }).join('') + '</div>';
   const revealNow = wasRevealed === false && D.revealed;
   el.innerHTML = h;
@@ -1694,7 +1781,7 @@ function teamsHTML(done, turn){
     const cards = mem.map((m,k)=>{
       const t = TYPES[m.code], isNew = !seenPicks.has(m.id), flip = showName(m) && (!flipAnim || flipDone.has(m.id));
       return `<div class="tcard ${packCls(m.code)} ${flip?'flip':''} ${isNew?'new':''}" data-id="${m.id}" data-k="${m.pickNo}" onclick="cardTap('${m.id}')"><div class="in">
-        <div class="f front"><span class="e">${t[0]}</span><span class="t"><b class="c16s">${lab16(m.code,1)}</b><span>${m.gk?'🧤':''}${peerIcons(m.peer)}#${String(m.no).padStart(2,'0')} ${esc(qzOf(m.code) ? '희망 ' + QPOS[qzOf(m.code).pos][1] : t[3] ? (EN && STAR_EN[t[3]] ? STAR_EN[t[3]].replace(/ \(.*\)$/,'') + ' type' : t[3].replace(/ \(.*\)$/,'')+'형') : t[1])}</span></span>${guessOn() && GUESS[m.id] ? `<span class="gl">${esc(GUESS[m.id])}</span>` : ''}</div>
+        <div class="f front"><span class="e">${t[0]}</span><span class="t"><b class="c16s">${lab16(m.code,1)}</b><span>${m.gk?'🧤':''}${peerIcons(m.peer)}#${String(m.no).padStart(2,'0')} ${esc(posOf(m.code) ? '희망 ' + QPOS[posOf(m.code)][1] : t[3] ? (EN && STAR_EN[t[3]] ? STAR_EN[t[3]].replace(/ \(.*\)$/,'') + ' type' : t[3].replace(/ \(.*\)$/,'')+'형') : t[1])}</span></span>${guessOn() && GUESS[m.id] ? `<span class="gl">${esc(GUESS[m.id])}</span>` : ''}</div>
         <div class="f back"><span class="nm2">${esc(m.name||'')}</span><span class="cd2">${lab16(m.code,1)} · #${String(m.no).padStart(2,'0')}</span>${D.revealed && GUESS[m.id] ? `<span class="gr ${GUESS[m.id]===m.name?'ok':'no'}">${GUESS[m.id]===m.name?'✓':'✗ '+esc(GUESS[m.id])}</span>` : ''}</div></div></div>`;
     }).join('');
     const empty = Math.max(0, per - mem.length);
@@ -1721,7 +1808,7 @@ function openSheet(id, refresh){
   const myTurn = me && !done && me.cap === D.turn;
   let h = `<div class="grab"></div><div class="hd2"><div class="e">${t[0]}</div><div><div class="muted">PLAYER #${String(p.no).padStart(2,'0')}${p.gk?' · 🧤 '+tr('키퍼 가능','Can play GK'):''}</div><div class="c c16">${t[1]}</div><div class="n">${qzOf(p.code) ? '희망 포지션 · ' + QPOS[qzOf(p.code).pos][2] : EN ? (POS_EN[c4(p.code)[0]]||['','',''])[2] : (POS[c4(p.code)[0]]||['','',''])[2]}</div></div></div><div class="w4" style="justify-content:flex-start;margin-top:8px">${words4(p.code).map(w=>`<span>${w}</span>`).join('')}</div>
     ${peerB(p.peer)}${t[3]?starHTML(t[3],1):''}<div class="muted" style="margin-top:6px;font-size:13px;color:#475467">${t[2]}</div>${showName(p)?`<div class="real" style="margin-top:6px;color:var(--gold);font-weight:700">👤 ${esc(p.name)}</div>`:''}`;
-  if(qzOf(p.code)) h += quizMarks(p, 'hb');
+  if(qzOf(p.code)) h += quizMarks(p, 'hb'); else if(bcOf(p.code)) h += bucaAns(p);
   else if(p.ans && p.ans.length === QS.length){
     h += `<div class="sec" style="margin-top:16px">${tr('평소 이렇게 플레이해요','How they usually play (Korean)')}</div>`;
     AXES.forEach(ax=>{
@@ -1984,6 +2071,7 @@ function gameTap(id){
 // 추측 화면에서도 그 카드 주인이 고른 답(평소 습관)을 볼 수 있게
 function gameAns(c){
   if(qzOf(c.code)) return '<div class="ggd-ans">' + quizMarks(c, 'ga-r') + '</div>';
+  if(bcOf(c.code)) return '<div class="ggd-ans">' + bucaAns(c) + '</div>';
   if(!c.ans || c.ans.length !== QS.length) return '<div class="ggd-ans none">이 카드는 세부 응답 기록이 없어요.</div>';
   return '<div class="ggd-ans"><div class="ga-t">평소 이렇게 플레이해요</div>' + AXES.map(ax=>{
     const idx = QS.map((q,i)=>q.ax===ax.k?i:-1).filter(i=>i>=0);
@@ -2002,7 +2090,7 @@ function gameDetail(id){
       <div class="gg-w">${words4(c.code).map(w=>`<span>${w}</span>`).join('')}</div>
       <div class="gg-d">${t[2]}</div>
       <div class="gg-x">${c.gk?'<span>🧤 키퍼 가능</span>':''}${pp.pos.length?`<span>${pp.pos.map(k=>PV[k][2]).join('')} 동료 추천 · ${pp.pos.map(k=>PV[k][0]).join(' / ')}</span>`:''}${pp.cp?'<span>📣 캡틴</span>':''}${t[3]?`<span>${FLAG[t[3]]||'⚽'} ${esc(t[3])}형</span>`:''}</div>
-      <div class="gg-me">${GUESS[c.id] ? `내 추측 <b>${esc(GUESS[c.id])}</b>` : '이 카드의 주인은?'}</div>${qzOf(c.code) ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 맞힌 문제와 틀린 문제</div>' : c.ans && c.ans.length===QS.length ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 고른 답 18가지</div>' : ''}</div>
+      <div class="gg-me">${GUESS[c.id] ? `내 추측 <b>${esc(GUESS[c.id])}</b>` : '이 카드의 주인은?'}</div>${bcOf(c.code) ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 고른 답 10가지</div>' : qzOf(c.code) ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 맞힌 문제와 틀린 문제</div>' : c.ans && c.ans.length===QS.length ? '<div class="gg-dn">▼ 아래로 내리면 이 선수가 고른 답 18가지</div>' : ''}</div>
     ${gameAns(c)}
     <div class="ggd-foot"><div class="ggd-names">${D.nameList.map(n=>`<button class="${GUESS[c.id]===n?'on':''} ${used[n]&&used[n]!==c.id?'used':''}" onclick="gameSet('${c.id}','${esc(n).replace(/'/g,"\\'")}')">${esc(n)}</button>`).join('')}</div>
     <div class="ggd-btns">${GUESS[c.id]?`<button onclick="gameSet('${c.id}','')">추측 지우기</button>`:''}<button class="cl" onclick="document.getElementById('ggd').classList.remove('on')">닫기</button></div></div></div>`;
@@ -2435,7 +2523,7 @@ function go(v){
 }
 initTest();
 // 폰 브라우저가 예전 페이지를 붙잡고 있을 때: 서버의 최신 페이지와 버전이 다르면 한 번 새로 불러옴
-const PAGE_VER = '2026-12-18b';
+const PAGE_VER = '2026-12-22a';
 (async()=>{ try{
   const t = await fetch(location.pathname + '?vc=' + Date.now(), { cache:'no-store' }).then(r=>r.text());
   const m = t.match(/const PAGE_VER = '([^']+)'/);
